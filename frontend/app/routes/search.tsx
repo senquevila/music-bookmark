@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Form, Link, useLoaderData } from "react-router";
+import { Form, Link, useLoaderData, useNavigation } from "react-router";
 import type { ShouldRevalidateFunctionArgs } from "react-router";
 
 import { api, ApiError, type Album } from "../api";
@@ -31,32 +31,34 @@ export function shouldRevalidate({ formMethod, defaultShouldRevalidate }: Should
 export default function Search() {
   const { q, by, results, error } = useLoaderData<typeof clientLoader>();
   const [text, setText] = useState(q);
+  const searching = useNavigation().state === "loading";
   return (
     <>
       <h1>Search albums</h1>
       <Form method="get" role="search">
-        <fieldset>
-          <legend>Search by</legend>
-          <label>
-            <input type="radio" name="by" value="album" defaultChecked={by === "album"} /> Album
+        <div style={{ display: "flex", gap: "0.5rem", alignItems: "end", flexWrap: "wrap", marginBottom: "0.75rem" }}>
+          <label style={{ margin: 0 }}>
+            Search by
+            <select name="by" defaultValue={by} style={{ display: "block", padding: "0.5rem", font: "inherit" }}>
+              <option value="album">Album</option>
+              <option value="artist">Artist or group</option>
+            </select>
           </label>
-          <label>
-            <input type="radio" name="by" value="artist" defaultChecked={by === "artist"} /> Artist or group
+          <label style={{ margin: 0, flex: 1, minWidth: "12rem" }}>
+            Album name
+            <input name="q" type="search" style={{ maxWidth: "none" }} value={text} onChange={(e) => setText(e.target.value)} />
           </label>
-        </fieldset>
-        <label>
-          Album name
-          <input name="q" type="search" value={text} onChange={(e) => setText(e.target.value)} />
-        </label>
-        <button type="submit" disabled={!text.trim()}>
-          Search
-        </button>
+          <button type="submit" disabled={!text.trim()}>
+            Search
+          </button>
+        </div>
       </Form>
       <div aria-live="polite">
-        {error && <p role="alert">{error}</p>}
-        {results?.length === 0 && <p>No albums found for “{q}”.</p>}
+        {searching && <div className="spinner" role="status" aria-label="Searching" />}
+        {!searching && error && <p role="alert">{error}</p>}
+        {!searching && results?.length === 0 && <p>No albums found for “{q}”.</p>}
       </div>
-      {results && results.length > 0 && (
+      {!searching && results && results.length > 0 && (
         <ul className="grid">
           {results.map((album) => (
             <li key={`${album.artist}/${album.name}`} className="card">

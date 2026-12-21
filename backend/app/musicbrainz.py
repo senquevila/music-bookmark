@@ -12,7 +12,7 @@ COVER_URL = "https://coverartarchive.org/release-group/{mbid}/front-{size}"
 TIMEOUT_SECONDS = 5
 MIN_INTERVAL_SECONDS = 1.1  # MusicBrainz allows 1 request/second; keep a margin
 SEARCH_LIMIT = 30
-RETRIES = 1  # extra attempts after a 503
+RETRIES = 3  # extra attempts after a 503
 LUCENE_SPECIAL = re.compile(r'([+\-!(){}\[\]^"~*?:\\/&|])')
 
 logger = logging.getLogger(__name__)
