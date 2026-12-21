@@ -7,17 +7,24 @@ import { BookmarkButton } from "../components/BookmarkButton";
 import { Cover } from "../components/Cover";
 import type { Route } from "./+types/search";
 
+const GROUPS = [
+  ["studio", "Studio albums"],
+  ["compilation", "Compilations"],
+  ["other", "Live, soundtracks & other"],
+] as const;
+
 export async function clientLoader({ request }: Route.ClientLoaderArgs) {
   const params = new URL(request.url).searchParams;
   const q = (params.get("q") ?? "").trim();
   const by = params.get("by") === "artist" ? "artist" : "album";
-  if (!q) return { q, by, results: null, error: null };
+  const sort = params.get("sort") === "date" ? "date" : params.get("sort") === "newest" ? "newest" : "popular";
+  if (!q) return { q, by, sort, results: null, error: null };
   try {
-    const results = await api<Album[]>(`/albums/search?q=${encodeURIComponent(q)}&by=${by}`);
-    return { q, by, results, error: null };
+    const results = await api<Album[]>(`/albums/search?q=${encodeURIComponent(q)}&by=${by}&sort=${sort}`);
+    return { q, by, sort, results, error: null };
   } catch (error) {
     // A MusicBrainz hiccup shouldn't break the page (AC2.5); redirects and others still propagate.
-    if (error instanceof ApiError) return { q, by, results: null, error: error.message };
+    if (error instanceof ApiError) return { q, by, sort, results: null, error: error.message };
     throw error;
   }
 }
@@ -29,7 +36,7 @@ export function shouldRevalidate({ formMethod, defaultShouldRevalidate }: Should
 }
 
 export default function Search() {
-  const { q, by, results, error } = useLoaderData<typeof clientLoader>();
+  const { q, by, sort, results, error } = useLoaderData<typeof clientLoader>();
   const [text, setText] = useState(q);
   const searching = useNavigation().state === "loading";
   return (
@@ -42,6 +49,14 @@ export default function Search() {
             <select name="by" defaultValue={by} style={{ display: "block", padding: "0.5rem", font: "inherit" }}>
               <option value="album">Album</option>
               <option value="artist">Artist or group</option>
+            </select>
+          </label>
+          <label style={{ margin: 0 }}>
+            Sort by
+            <select name="sort" defaultValue={sort} style={{ display: "block", padding: "0.5rem", font: "inherit" }}>
+              <option value="popular">Most popular (artist search)</option>
+              <option value="date">Oldest first</option>
+              <option value="newest">Newest first</option>
             </select>
           </label>
           <label style={{ margin: 0, flex: 1, minWidth: "12rem" }}>
@@ -58,20 +73,30 @@ export default function Search() {
         {!searching && error && <p role="alert">{error}</p>}
         {!searching && results?.length === 0 && <p>No albums found for “{q}”.</p>}
       </div>
-      {!searching && results && results.length > 0 && (
-        <ul className="grid">
-          {results.map((album) => (
-            <li key={`${album.artist}/${album.name}`} className="card">
-              <Cover url={album.cover_url} album={album.name} artist={album.artist} />
-              <Link to={`/album?mbid=${album.mbid}`}>
-                {album.name}
-              </Link>
-              <span>{album.artist}</span>
-              <BookmarkButton album={album} />
-            </li>
-          ))}
-        </ul>
-      )}
+      {!searching &&
+        GROUPS.map(([kind, title]) => {
+          const albums = results?.filter((a) => (a.kind ?? "studio") === kind) ?? [];
+          return (
+            albums.length > 0 && (
+              <section key={kind}>
+                <h2>{title}</h2>
+                <ul className="grid">
+                  {albums.map((album) => (
+                    <li key={album.mbid} className="card">
+                      <Cover url={album.cover_url} album={album.name} artist={album.artist} />
+                      <Link to={`/album?mbid=${album.mbid}`}>
+                        {album.name}
+                        {album.release_date && ` (${album.release_date.slice(0, 4)})`}
+                      </Link>
+                      <span>{album.artist}</span>
+                      <BookmarkButton album={album} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )
+          );
+        })}
     </>
   );
 }

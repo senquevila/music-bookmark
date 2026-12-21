@@ -21,8 +21,9 @@ async def search(
     request: Request,
     q: Annotated[SearchText, Query()],
     by: Literal["album", "artist"] = "album",
+    sort: Literal["date", "newest", "popular"] = "date",
 ):
-    return await request.app.state.musicbrainz.search_albums(q, by)
+    return await request.app.state.musicbrainz.search_albums(q, by, sort)
 
 
 # Declared after /search so "search" isn't taken for an mbid.

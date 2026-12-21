@@ -19,6 +19,8 @@ def test_search_returns_results(app, fake_musicbrainz):
         "artist": "Pink Floyd",
         "cover_url": f"https://coverartarchive.org/release-group/{MBID}/front-250",
         "mbid": MBID,
+        "kind": "studio",
+        "release_date": "",
     }
 
 

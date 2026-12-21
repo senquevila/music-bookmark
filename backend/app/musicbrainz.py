@@ -2,12 +2,14 @@ import asyncio
 import logging
 import re
 import time
+from collections import Counter
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import httpx
 
 API_URL = "https://musicbrainz.org/ws/2"
+LISTENBRAINZ_URL = "https://api.listenbrainz.org/1/popularity/top-release-groups-for-artist"
 COVER_URL = "https://coverartarchive.org/release-group/{mbid}/front-{size}"
 TIMEOUT_SECONDS = 5
 MIN_INTERVAL_SECONDS = 1.1  # MusicBrainz allows 1 request/second; keep a margin
@@ -34,6 +36,8 @@ class AlbumResult:
     artist: str
     cover_url: str
     mbid: str
+    kind: str = field(default="studio", kw_only=True)  # studio | compilation | other
+    release_date: str = field(default="", kw_only=True)  # "1979-11-30", "1979" or ""
 
 
 @dataclass
@@ -81,6 +85,13 @@ def cover_url(mbid: str, size: int) -> str:
 def escape_query(text: str) -> str:
     """MusicBrainz search uses Lucene syntax; escape its special characters so the text is plain words."""
     return LUCENE_SPECIAL.sub(r"\\\1", text)
+
+
+def _kind(group: dict) -> str:
+    secondary = group.get("secondary-types") or []
+    if not secondary:
+        return "studio"
+    return "compilation" if "Compilation" in secondary else "other"
 
 
 def _artist(credit) -> str:
@@ -131,18 +142,39 @@ class MusicBrainz:
             raise MusicbrainzUnavailable("MusicBrainz sent an unexpected response")
         return data
 
-    async def search_albums(self, query: str, by: str = "album") -> list[AlbumResult]:
+    async def _listens(self, artist_mbid: str) -> dict[str, int]:
+        """Listen counts per release group from ListenBrainz. Any failure just means no popularity data."""
+        try:
+            response = await self._client.get(f"{LISTENBRAINZ_URL}/{artist_mbid}")
+            response.raise_for_status()
+            return {r["release_group_mbid"]: r["total_listen_count"] for r in response.json()}
+        except (httpx.HTTPError, ValueError, KeyError, TypeError):
+            logger.warning("ListenBrainz popularity lookup failed")
+            return {}
+
+    async def search_albums(self, query: str, by: str = "album", sort: str = "date") -> list[AlbumResult]:
         text = escape_query(query)
-        field = "artist:" if by == "artist" else ""
+        prefix = "artist:" if by == "artist" else ""
         data = await self._get(
             "release-group",
-            query=f"{field}({text}) AND primarytype:album",
+            query=f"{prefix}({text}) AND primarytype:album",
             limit=SEARCH_LIMIT,
         )
         try:
+            groups = data.get("release-groups", [])
+            # Oldest first; undated last. MusicBrainz search has no sort parameter (relevance only).
+            groups.sort(key=lambda g: g.get("first-release-date") or "9999")
+            if sort == "newest":  # undated sort as "" so they stay last when reversed
+                groups.sort(key=lambda g: g.get("first-release-date") or "", reverse=True)
+            # ponytail: popularity ranks the artist that appears most in the results; only artist
+            # searches get it, and only within the fetched page.
+            if sort == "popular" and by == "artist" and groups:
+                artists = Counter(g["artist-credit"][0]["artist"]["id"] for g in groups)
+                listens = await self._listens(artists.most_common(1)[0][0])
+                groups.sort(key=lambda g: -listens.get(g["id"], 0))  # stable: ties keep date order
             return [
-                AlbumResult(g["title"], _artist(g["artist-credit"]), cover_url(g["id"], 250), g["id"])
-                for g in data.get("release-groups", [])
+                AlbumResult(g["title"], _artist(g["artist-credit"]), cover_url(g["id"], 250), g["id"], kind=_kind(g), release_date=g.get("first-release-date", ""))
+                for g in groups
             ]
         except (KeyError, TypeError):
             raise MusicbrainzUnavailable("MusicBrainz sent an unexpected response") from None

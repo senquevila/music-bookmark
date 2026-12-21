@@ -98,11 +98,11 @@ async def test_one_503_is_retried_after_the_rate_limit_gap(mb, fake_musicbrainz,
     assert len(fake_musicbrainz.requests) == 2 and clock.sleeps == pytest.approx([1.1])
 
 
-async def test_persistent_503_gives_up_after_one_retry(mb, fake_musicbrainz):
+async def test_persistent_503_gives_up_after_retries(mb, fake_musicbrainz):
     fake_musicbrainz.reply({}, status=503)
     with pytest.raises(musicbrainz.MusicbrainzUnavailable):
         await mb.search_albums("wall")
-    assert len(fake_musicbrainz.requests) == 2
+    assert len(fake_musicbrainz.requests) == musicbrainz.RETRIES + 1
 
 
 async def test_unexpected_shape_is_unavailable(mb, fake_musicbrainz):
@@ -120,6 +120,26 @@ async def test_search_maps_title_artist_credit_and_cover(mb, fake_musicbrainz):
     assert (first.name, first.artist, first.mbid) == ("The Wall", "Pink Floyd", MBID)
     assert first.cover_url == f"https://coverartarchive.org/release-group/{MBID}/front-250"
     assert second.artist == "A & B"
+
+
+async def test_popular_sort_orders_by_listenbrainz_and_survives_its_failure(mb, fake_musicbrainz):
+    def group(id, date):
+        credit = [{"name": "A", "joinphrase": "", "artist": {"id": "art"}}]
+        return {"id": id, "title": id, "artist-credit": credit, "first-release-date": date}
+
+    groups = {"release-groups": [group("old", "1970"), group("hit", "1990")]}
+    listens = [{"release_group_mbid": "hit", "total_listen_count": 5}]
+
+    def handler(request):
+        host = request.url.host
+        return httpx.Response(200, json=listens if "listenbrainz" in host else groups)
+
+    fake_musicbrainz.reply_with(handler)
+    assert [a.mbid for a in await mb.search_albums("a", "artist", "popular")] == ["hit", "old"]
+    assert [a.mbid for a in await mb.search_albums("a", "artist", "date")] == ["old", "hit"]
+    assert [a.mbid for a in await mb.search_albums("a", "artist", "newest")] == ["hit", "old"]
+    listens = None  # ListenBrainz sends junk: fall back to date order
+    assert [a.mbid for a in await mb.search_albums("a", "artist", "popular")] == ["old", "hit"]
 
 
 async def test_search_with_no_matches_is_empty(mb, fake_musicbrainz):

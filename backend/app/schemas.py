@@ -51,6 +51,8 @@ class AlbumResultOut(BaseModel):
     artist: str
     cover_url: str
     mbid: str
+    kind: str = "studio"
+    release_date: str = ""
 
 
 class TrackOut(BaseModel):
