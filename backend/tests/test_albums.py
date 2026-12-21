@@ -21,6 +21,7 @@ def test_search_returns_results(app, fake_musicbrainz):
         "mbid": MBID,
         "kind": "studio",
         "release_date": "",
+        "song": "",
     }
 
 

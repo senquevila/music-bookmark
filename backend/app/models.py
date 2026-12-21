@@ -59,4 +59,6 @@ class Bookmark(Base):
     artist_key: Mapped[str]
     cover_url: Mapped[str | None]
     mbid: Mapped[str | None]
+    song_name: Mapped[str | None]  # set for song bookmarks; album_name is then the song's album
+    release_date: Mapped[str | None]  # the album's date, "1979-11-30" or "1979"
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)

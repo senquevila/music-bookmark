@@ -20,7 +20,7 @@ SearchText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=
 async def search(
     request: Request,
     q: Annotated[SearchText, Query()],
-    by: Literal["album", "artist"] = "album",
+    by: Literal["album", "artist", "song"] = "album",
     sort: Literal["date", "newest", "popular"] = "date",
 ):
     return await request.app.state.musicbrainz.search_albums(q, by, sort)

@@ -24,6 +24,8 @@ class MeOut(BaseModel):
 class BookmarkIn(BaseModel):
     album_name: Name
     artist_name: Name
+    song_name: Name | None = None
+    release_date: str | None = Field(default=None, max_length=10)
     cover_url: str | None = Field(default=None, max_length=2000)
     mbid: str | None = Field(default=None, max_length=100)
 
@@ -41,6 +43,8 @@ class BookmarkOut(BaseModel):
     id: int
     album_name: str
     artist_name: str
+    song_name: str | None
+    release_date: str | None
     cover_url: str | None
     mbid: str | None
     created_at: datetime
@@ -53,6 +57,7 @@ class AlbumResultOut(BaseModel):
     mbid: str
     kind: str = "studio"
     release_date: str = ""
+    song: str = ""
 
 
 class TrackOut(BaseModel):

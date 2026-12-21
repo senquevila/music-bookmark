@@ -7,6 +7,8 @@ import { BookmarkButton } from "../components/BookmarkButton";
 import { Cover } from "../components/Cover";
 import type { Route } from "./+types/search";
 
+const year = (date?: string) => (date ? ` (${date.slice(0, 4)})` : "");
+
 const GROUPS = [
   ["studio", "Studio albums"],
   ["compilation", "Compilations"],
@@ -16,7 +18,7 @@ const GROUPS = [
 export async function clientLoader({ request }: Route.ClientLoaderArgs) {
   const params = new URL(request.url).searchParams;
   const q = (params.get("q") ?? "").trim();
-  const by = params.get("by") === "artist" ? "artist" : "album";
+  const by = ["artist", "song"].includes(params.get("by") ?? "") ? (params.get("by") as "artist" | "song") : "album";
   const sort = params.get("sort") === "date" ? "date" : params.get("sort") === "newest" ? "newest" : "popular";
   if (!q) return { q, by, sort, results: null, error: null };
   try {
@@ -49,18 +51,19 @@ export default function Search() {
             <select name="by" defaultValue={by} style={{ display: "block", padding: "0.5rem", font: "inherit" }}>
               <option value="album">Album</option>
               <option value="artist">Artist or group</option>
+              <option value="song">Song</option>
             </select>
           </label>
           <label style={{ margin: 0 }}>
             Sort by
             <select name="sort" defaultValue={sort} style={{ display: "block", padding: "0.5rem", font: "inherit" }}>
-              <option value="popular">Most popular (artist search)</option>
+              <option value="popular">Most popular (artists only)</option>
               <option value="date">Oldest first</option>
               <option value="newest">Newest first</option>
             </select>
           </label>
           <label style={{ margin: 0, flex: 1, minWidth: "12rem" }}>
-            Album name
+            Search for
             <input name="q" type="search" style={{ maxWidth: "none" }} value={text} onChange={(e) => setText(e.target.value)} />
           </label>
           <button type="submit" disabled={!text.trim()}>
@@ -82,12 +85,12 @@ export default function Search() {
                 <h2>{title}</h2>
                 <ul className="grid">
                   {albums.map((album) => (
-                    <li key={album.mbid} className="card">
+                    <li key={`${album.mbid}/${album.song}`} className="card">
                       <Cover url={album.cover_url} album={album.name} artist={album.artist} />
                       <Link to={`/album?mbid=${album.mbid}`}>
-                        {album.name}
-                        {album.release_date && ` (${album.release_date.slice(0, 4)})`}
+                        {album.song || `${album.name}${year(album.release_date)}`}
                       </Link>
+                      {album.song && <span>{`${album.name}${year(album.release_date)}`}</span>}
                       <span>{album.artist}</span>
                       <BookmarkButton album={album} />
                     </li>

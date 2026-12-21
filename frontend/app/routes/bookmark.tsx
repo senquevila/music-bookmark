@@ -10,6 +10,8 @@ export async function clientAction({ request }: Route.ClientActionArgs) {
       json: {
         album_name: form.get("album_name"),
         artist_name: form.get("artist_name"),
+        song_name: form.get("song_name") || null,
+        release_date: form.get("release_date") || null,
         cover_url: form.get("cover_url") || null,
         mbid: form.get("mbid") || null,
       },

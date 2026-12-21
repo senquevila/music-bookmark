@@ -5,6 +5,7 @@
   --card: #fff;
   --border: #d4d4dc;
   --accent: #b3102a;
+  --saved: #1a7f37; /* darker green so it stays readable on the light background */
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -15,6 +16,7 @@
     --card: #222227;
     --border: #3a3a42;
     --accent: #ff5a73;
+    --saved: #86efac; /* light green */
   }
 }
 * { box-sizing: border-box; }
@@ -36,7 +38,7 @@ button { padding: 0.5rem 0.9rem; font: inherit; cursor: pointer; border: 1px sol
 button:disabled { cursor: not-allowed; opacity: 0.5; }
 [role="alert"] { color: var(--accent); }
 .hint { color: var(--muted); font-size: 0.9rem; }
-.badge { color: var(--muted); font-weight: 600; }
+.badge { color: var(--saved); font-weight: 600; }
 /* One column on phones, a card grid from 640px up (NFR2). */
 .grid { list-style: none; margin: 1rem 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: 1fr; }
 @media (min-width: 640px) { .grid { grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); } }

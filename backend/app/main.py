@@ -4,6 +4,7 @@ from pathlib import Path
 import httpx
 from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
+from sqlalchemy import inspect, text
 from sqlalchemy.orm import sessionmaker
 
 from app import musicbrainz, security
@@ -13,6 +14,7 @@ from app.errors import ApiError, register_error_handlers
 from app.models import Base
 from app.routes import albums, auth, bookmarks
 
+NEW_BOOKMARK_COLUMNS = ("song_name", "release_date")  # added after the first release
 DEFAULT_FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend" / "build" / "client"
 
 
@@ -28,6 +30,12 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         Base.metadata.create_all(engine)  # no migrations for the MVP (plan §1)
+        # ponytail: create_all never alters tables, so add late columns to older databases by hand.
+        with engine.begin() as conn:
+            have = {c["name"] for c in inspect(conn).get_columns("bookmarks")}
+            for column in NEW_BOOKMARK_COLUMNS:
+                if column not in have:
+                    conn.execute(text(f"ALTER TABLE bookmarks ADD COLUMN {column} VARCHAR"))
         app.state.musicbrainz = musicbrainz.MusicBrainz(  # one client for the app's life
             settings.musicbrainz_contact, musicbrainz_transport, musicbrainz_limiter
         )

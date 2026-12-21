@@ -142,6 +142,21 @@ async def test_popular_sort_orders_by_listenbrainz_and_survives_its_failure(mb, 
     assert [a.mbid for a in await mb.search_albums("a", "artist", "popular")] == ["old", "hit"]
 
 
+async def test_song_search_returns_songs_on_their_best_album(mb, fake_musicbrainz):
+    def release(rg, date, primary="Album", secondary=None):
+        group = {"id": rg, "title": rg, "primary-type": primary, "secondary-types": secondary}
+        return {"release-group": group, "date": date}
+
+    credit = [{"name": "A", "joinphrase": ""}]
+    hit = {"title": "Hit", "artist-credit": credit, "releases": [
+        release("best", "1999", secondary=["Compilation"]), release("lp", "2005"), release("lp", "2001"),
+        release("single", "1990", "Single")]}
+    only_single = {"title": "B-side", "artist-credit": credit, "releases": [release("single", "1990", "Single")]}
+    fake_musicbrainz.reply({"recordings": [hit, only_single]})
+    [found] = await mb.search_albums("hit", "song")
+    assert (found.song, found.name, found.artist, found.release_date, found.kind) == ("Hit", "lp", "A", "2001", "studio")
+
+
 async def test_search_with_no_matches_is_empty(mb, fake_musicbrainz):
     fake_musicbrainz.reply({"release-groups": []})
     assert await mb.search_albums("zzz") == []

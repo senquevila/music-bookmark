@@ -13,11 +13,13 @@ export function BookmarkButton({ album, bookmarkId = null }: Props) {
     <fetcher.Form method="post" action="/bookmark">
       <input type="hidden" name="album_name" value={album.name} />
       <input type="hidden" name="artist_name" value={album.artist} />
+      <input type="hidden" name="song_name" value={album.song ?? ""} />
+      <input type="hidden" name="release_date" value={album.release_date ?? ""} />
       <input type="hidden" name="cover_url" value={album.cover_url ?? ""} />
       <input type="hidden" name="mbid" value={album.mbid ?? ""} />
       <button
         type="submit"
-        aria-label={`Bookmark ${album.name} by ${album.artist}`}
+        aria-label={`Bookmark ${album.song || album.name} by ${album.artist}`}
         disabled={fetcher.state !== "idle"}
       >
         Bookmark

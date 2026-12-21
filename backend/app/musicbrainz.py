@@ -38,6 +38,7 @@ class AlbumResult:
     mbid: str
     kind: str = field(default="studio", kw_only=True)  # studio | compilation | other
     release_date: str = field(default="", kw_only=True)  # "1979-11-30", "1979" or ""
+    song: str = field(default="", kw_only=True)  # set for song results: name is then the album
 
 
 @dataclass
@@ -92,6 +93,35 @@ def _kind(group: dict) -> str:
     if not secondary:
         return "studio"
     return "compilation" if "Compilation" in secondary else "other"
+
+
+def _songs(data: dict) -> list[dict]:
+    """One release-group-shaped dict per (song, album): each song on its studio album, else its earliest."""
+    songs: dict[tuple[str, str], dict] = {}
+    for recording in data.get("recordings", []):
+        best = None
+        for release in recording.get("releases", []):
+            group = release["release-group"]
+            if group.get("primary-type") != "Album":
+                continue
+            rank = (bool(group.get("secondary-types")), release.get("date") or "9999")
+            if best is None or rank < best[0]:
+                best = (rank, release)
+        if best is None:
+            continue
+        group = best[1]["release-group"]
+        songs.setdefault(
+            (recording["title"].casefold(), group["id"]),
+            {
+                "id": group["id"],
+                "title": group["title"],
+                "song": recording["title"],
+                "artist-credit": recording["artist-credit"],
+                "secondary-types": group.get("secondary-types"),
+                "first-release-date": best[1].get("date") or "",
+            },
+        )
+    return list(songs.values())
 
 
 def _artist(credit) -> str:
@@ -154,14 +184,15 @@ class MusicBrainz:
 
     async def search_albums(self, query: str, by: str = "album", sort: str = "date") -> list[AlbumResult]:
         text = escape_query(query)
-        prefix = "artist:" if by == "artist" else ""
-        data = await self._get(
-            "release-group",
-            query=f"{prefix}({text}) AND primarytype:album",
-            limit=SEARCH_LIMIT,
-        )
+        if by == "song":
+            data = await self._get("recording", query=f"recording:({text})", limit=SEARCH_LIMIT)
+        else:
+            prefix = "artist:" if by == "artist" else ""
+            data = await self._get(
+                "release-group", query=f"{prefix}({text}) AND primarytype:album", limit=SEARCH_LIMIT
+            )
         try:
-            groups = data.get("release-groups", [])
+            groups = _songs(data) if by == "song" else data.get("release-groups", [])
             # Oldest first; undated last. MusicBrainz search has no sort parameter (relevance only).
             groups.sort(key=lambda g: g.get("first-release-date") or "9999")
             if sort == "newest":  # undated sort as "" so they stay last when reversed
@@ -173,7 +204,7 @@ class MusicBrainz:
                 listens = await self._listens(artists.most_common(1)[0][0])
                 groups.sort(key=lambda g: -listens.get(g["id"], 0))  # stable: ties keep date order
             return [
-                AlbumResult(g["title"], _artist(g["artist-credit"]), cover_url(g["id"], 250), g["id"], kind=_kind(g), release_date=g.get("first-release-date", ""))
+                AlbumResult(g["title"], _artist(g["artist-credit"]), cover_url(g["id"], 250), g["id"], kind=_kind(g), release_date=g.get("first-release-date", ""), song=g.get("song", ""))
                 for g in groups
             ]
         except (KeyError, TypeError):

@@ -91,3 +91,14 @@ def test_bookmarks_survive_a_restart(tmp_path):
     with TestClient(create_app(settings, frontend_dir=None)) as second:
         second.cookies.set("session", cookie, path="/api")
         assert [b["id"] for b in second.get("/api/bookmarks").json()] == [keep]
+
+
+def test_song_and_its_album_are_separate_bookmarks_and_dedupe_on_their_own(app):
+    client = signed_up(app)
+    album = add(client).json()
+    song = add(client, song_name="Comfortably Numb", release_date="1979").json()
+    again = add(client, song_name=" comfortably numb ")
+    assert song["id"] != album["id"] and song["song_name"] == "Comfortably Numb"
+    assert song["release_date"] == "1979" and album["song_name"] is None
+    assert again.status_code == 200 and again.json()["id"] == song["id"]
+    assert count(app) == 2

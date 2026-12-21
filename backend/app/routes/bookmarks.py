@@ -12,13 +12,20 @@ from app.schemas import BookmarkIn, BookmarkOut
 router = APIRouter(prefix="/bookmarks")
 
 
-def find_bookmark(db: DbSession, user_id: int, artist: str, album: str) -> Bookmark | None:
-    """Same album = same artist and name, ignoring case and surrounding spaces (AC4.2)."""
+def album_key(album: str, song: str | None = None) -> str:
+    # ponytail: a song reuses the album_key column (unique with user + artist) as "song:<song>|<album>",
+    # so no table rebuild is needed. An album literally titled that way would collide; ignore.
+    key = album.strip().casefold()
+    return f"song:{song.strip().casefold()}|{key}" if song else key
+
+
+def find_bookmark(db: DbSession, user_id: int, artist: str, album: str, song: str | None = None) -> Bookmark | None:
+    """Same album (or song) = same artist and name, ignoring case and surrounding spaces (AC4.2)."""
     return db.scalar(
         select(Bookmark).where(
             Bookmark.user_id == user_id,
             Bookmark.artist_key == artist.strip().casefold(),
-            Bookmark.album_key == album.strip().casefold(),
+            Bookmark.album_key == album_key(album, song),
         )
     )
 
@@ -36,14 +43,16 @@ def create_bookmark(
     user: User = Depends(security.current_user),
     db: DbSession = Depends(get_db),
 ):
-    existing = find_bookmark(db, user.id, body.artist_name, body.album_name)
+    existing = find_bookmark(db, user.id, body.artist_name, body.album_name, body.song_name)
     if existing is None:
         db.add(
             Bookmark(
                 user_id=user.id,
                 album_name=body.album_name,
                 artist_name=body.artist_name,
-                album_key=body.album_name.casefold(),
+                album_key=album_key(body.album_name, body.song_name),
+                song_name=body.song_name,
+                release_date=body.release_date or None,
                 artist_key=body.artist_name.casefold(),
                 cover_url=body.cover_url,
                 mbid=body.mbid,
@@ -54,8 +63,8 @@ def create_bookmark(
         except IntegrityError:  # a simultaneous request created it first
             db.rollback()
         else:
-            return find_bookmark(db, user.id, body.artist_name, body.album_name)
-        existing = find_bookmark(db, user.id, body.artist_name, body.album_name)
+            return find_bookmark(db, user.id, body.artist_name, body.album_name, body.song_name)
+        existing = find_bookmark(db, user.id, body.artist_name, body.album_name, body.song_name)
     response.status_code = 200
     return existing
 
