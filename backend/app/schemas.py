@@ -47,7 +47,12 @@ class BookmarkOut(BaseModel):
     release_date: str | None
     cover_url: str | None
     mbid: str | None
+    vote: int
     created_at: datetime
+
+
+class VoteIn(BaseModel):
+    vote: int = Field(ge=0, le=5)  # stars; 0 = unrated
 
 
 class AlbumResultOut(BaseModel):

@@ -7,7 +7,7 @@ from app import security
 from app.db import get_db
 from app.errors import ApiError
 from app.models import Bookmark, User
-from app.schemas import BookmarkIn, BookmarkOut
+from app.schemas import BookmarkIn, BookmarkOut, VoteIn
 
 router = APIRouter(prefix="/bookmarks")
 
@@ -79,3 +79,15 @@ def delete_bookmark(
         raise ApiError(404, "bookmark_not_found", "Bookmark not found.")
     db.delete(bookmark)
     db.commit()
+
+
+@router.put("/{bookmark_id}/vote", response_model=BookmarkOut)
+def vote_bookmark(
+    bookmark_id: int, body: VoteIn, user: User = Depends(security.current_user), db: DbSession = Depends(get_db)
+):
+    bookmark = db.scalar(select(Bookmark).where(Bookmark.id == bookmark_id, Bookmark.user_id == user.id))
+    if bookmark is None:
+        raise ApiError(404, "bookmark_not_found", "Bookmark not found.")
+    bookmark.vote = body.vote
+    db.commit()
+    return bookmark

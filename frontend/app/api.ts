@@ -24,6 +24,7 @@ export type Bookmark = {
   release_date: string | null;
   cover_url: string | null;
   mbid: string | null;
+  vote: number;
   created_at: string;
 };
 

@@ -60,3 +60,10 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
+
+/* Collapsible groups: the h2 inside the summary stays inline next to the arrow. */
+summary { cursor: pointer; }
+summary h2 { display: inline; }
+.rate { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; margin: 0.25rem 0; }
+.stars { display: flex; flex-wrap: nowrap; }
+.stars button { padding: 0.1rem 0.2rem; border: 0; background: none; font-size: 1.4rem; color: gold; }

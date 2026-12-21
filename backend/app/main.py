@@ -14,7 +14,7 @@ from app.errors import ApiError, register_error_handlers
 from app.models import Base
 from app.routes import albums, auth, bookmarks
 
-NEW_BOOKMARK_COLUMNS = ("song_name", "release_date")  # added after the first release
+NEW_BOOKMARK_COLUMNS = {"song_name": "VARCHAR", "release_date": "VARCHAR", "vote": "INTEGER NOT NULL DEFAULT 0"}  # added after the first release
 DEFAULT_FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend" / "build" / "client"
 
 
@@ -33,9 +33,9 @@ def create_app(
         # ponytail: create_all never alters tables, so add late columns to older databases by hand.
         with engine.begin() as conn:
             have = {c["name"] for c in inspect(conn).get_columns("bookmarks")}
-            for column in NEW_BOOKMARK_COLUMNS:
+            for column, ddl in NEW_BOOKMARK_COLUMNS.items():
                 if column not in have:
-                    conn.execute(text(f"ALTER TABLE bookmarks ADD COLUMN {column} VARCHAR"))
+                    conn.execute(text(f"ALTER TABLE bookmarks ADD COLUMN {column} {ddl}"))
         app.state.musicbrainz = musicbrainz.MusicBrainz(  # one client for the app's life
             settings.musicbrainz_contact, musicbrainz_transport, musicbrainz_limiter
         )

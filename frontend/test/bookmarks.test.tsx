@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { mockApi, me, renderApp } from "./utils";
 
 const item = (id: number, name: string) => ({
-  id, album_name: name, artist_name: "Pink Floyd", cover_url: null, mbid: null, created_at: "2026-11-23T12:00:00Z",
+  id, album_name: name, artist_name: "Pink Floyd", cover_url: null, mbid: null, vote: 0, created_at: "2026-11-23T12:00:00Z",
 });
 
 describe("bookmarks page", () => {
@@ -38,6 +38,27 @@ describe("bookmarks page", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Remove The Wall" }));
     expect(await screen.findByText("Animals", { selector: "strong" })).toBeInTheDocument();
     expect(screen.queryByText("The Wall", { selector: "strong" })).not.toBeInTheDocument();
+  });
+});
+
+describe("star rating", () => {
+  it("clicking a star saves that rating", async () => {
+    let vote = 0;
+    mockApi({
+      "GET /api/me": me(),
+      "GET /api/bookmarks": () => ({ json: [{ ...item(1, "The Wall"), vote }] }),
+      "PUT /api/bookmarks/1/vote": ({ body }: { body: { vote: number } }) => {
+        vote = body.vote;
+        return { json: { ...item(1, "The Wall"), vote } };
+      },
+    });
+    renderApp("/bookmarks");
+    expect(await screen.findByRole("button", { name: "Rating: 0 of 5 stars" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Rate The Wall 3 of 5" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByText("The Wall", { selector: "strong" })); // click the card
+    await userEvent.click(await screen.findByRole("button", { name: "Rate The Wall 3 of 5" }));
+    expect(await screen.findByRole("button", { name: "Rate The Wall 3 of 5" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Rate The Wall 4 of 5" })).toHaveAttribute("aria-pressed", "false");
   });
 });
 

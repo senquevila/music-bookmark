@@ -102,3 +102,14 @@ def test_song_and_its_album_are_separate_bookmarks_and_dedupe_on_their_own(app):
     assert song["release_date"] == "1979" and album["song_name"] is None
     assert again.status_code == 200 and again.json()["id"] == song["id"]
     assert count(app) == 2
+
+
+def test_vote_is_saved_cleared_validated_and_private(app):
+    client = signed_up(app)
+    bid = add(client).json()["id"]
+    assert add(client).json()["vote"] == 0
+    assert client.put(f"/api/bookmarks/{bid}/vote", json={"vote": 4}).json()["vote"] == 4
+    assert client.get("/api/bookmarks").json()[0]["vote"] == 4
+    assert client.put(f"/api/bookmarks/{bid}/vote", json={"vote": 0}).json()["vote"] == 0
+    assert client.put(f"/api/bookmarks/{bid}/vote", json={"vote": 6}).status_code == 422
+    assert signed_up(app, "bob").put(f"/api/bookmarks/{bid}/vote", json={"vote": 4}).status_code == 404

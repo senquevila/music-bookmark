@@ -61,4 +61,5 @@ class Bookmark(Base):
     mbid: Mapped[str | None]
     song_name: Mapped[str | None]  # set for song bookmarks; album_name is then the song's album
     release_date: Mapped[str | None]  # the album's date, "1979-11-30" or "1979"
+    vote: Mapped[int] = mapped_column(default=0, server_default="0")  # stars, 0 (unrated) to 5
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)

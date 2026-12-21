@@ -81,8 +81,8 @@ export default function Search() {
           const albums = results?.filter((a) => (a.kind ?? "studio") === kind) ?? [];
           return (
             albums.length > 0 && (
-              <section key={kind}>
-                <h2>{title}</h2>
+              <details open key={kind}>
+                <summary><h2>{title} ({albums.length})</h2></summary>
                 <ul className="grid">
                   {albums.map((album) => (
                     <li key={`${album.mbid}/${album.song}`} className="card">
@@ -96,7 +96,7 @@ export default function Search() {
                     </li>
                   ))}
                 </ul>
-              </section>
+              </details>
             )
           );
         })}
