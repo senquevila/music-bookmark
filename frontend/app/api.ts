@@ -1,0 +1,59 @@
+import { redirect } from "react-router";
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    public code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export type Me = { username: string };
+export type Album = { name: string; artist: string; cover_url: string; mbid: string };
+export type AlbumInfo = Album & {
+  tracks: { name: string; duration: number | null }[];
+  bookmark_id: number | null;
+};
+export type Bookmark = {
+  id: number;
+  album_name: string;
+  artist_name: string;
+  cover_url: string | null;
+  mbid: string | null;
+  created_at: string;
+};
+
+type Options = { method?: string; json?: unknown };
+
+/**
+ * Typed fetch for our own backend. Used from route loaders and actions, so the two session
+ * problem can simply be thrown as a redirect: no session → /login. Any other error is thrown as
+ * an ApiError with a message that is safe to show.
+ */
+export async function api<T = void>(path: string, { method = "GET", json }: Options = {}): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, {
+      method,
+      headers: json === undefined ? undefined : { "Content-Type": "application/json" },
+      body: json === undefined ? undefined : JSON.stringify(json),
+    });
+  } catch {
+    throw new ApiError(0, "network", "Can't reach the server. Check your connection and try again.");
+  }
+  if (response.status === 204) return undefined as T;
+  const body = await response.json().catch(() => ({}));
+  if (response.ok) return body as T;
+
+  const code: string = body.code ?? "error";
+  if (code === "not_authenticated") throw redirect("/login");
+  throw new ApiError(response.status, code, body.message ?? "Something went wrong.");
+}
+
+/** Turns an ApiError into `{error}` for a form to show; anything else (redirects) keeps going. */
+export function formError(error: unknown): { error: string } {
+  if (error instanceof ApiError) return { error: error.message };
+  throw error;
+}
