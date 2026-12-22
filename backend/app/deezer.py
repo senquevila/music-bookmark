@@ -61,7 +61,7 @@ class Deezer:
             if by == "song":
                 found: dict[tuple[str, int], dict] = {}
                 for t in (await self._get("search/track", q=query, limit=SEARCH_LIMIT))["data"]:
-                    found.setdefault((t["title"].casefold(), t["album"]["id"]), {**t["album"], "artist": t["artist"], "song": t["title"]})
+                    found.setdefault((t["title"].casefold(), t["album"]["id"]), {**t["album"], "artist": t["artist"], "song": t["title"], "rank": t.get("rank")})
                 albums = list(found.values())
             elif by == "artist":
                 artists = (await self._get("search/artist", q=query, limit=1))["data"]
@@ -77,7 +77,7 @@ class Deezer:
             if sort == "newest":
                 albums.sort(key=lambda a: _date(a), reverse=True)
             elif sort == "popular":
-                albums.sort(key=lambda a: -(a.get("fans") or 0))  # stable: ties keep date order
+                albums.sort(key=lambda a: -(a.get("rank") or a.get("fans") or 0) if by == "song" else -(a.get("fans") or 0))  # songs: track rank; stable: ties keep date order
             return [
                 AlbumResult(
                     a["title"], a["artist"]["name"], a["cover_medium"], str(a["id"]),

@@ -19,7 +19,9 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
   const params = new URL(request.url).searchParams;
   const q = (params.get("q") ?? "").trim();
   const by = ["artist", "song"].includes(params.get("by") ?? "") ? (params.get("by") as "artist" | "song") : "album";
-  const sort = params.get("sort") === "date" ? "date" : params.get("sort") === "newest" ? "newest" : "popular";
+  // Popularity isn't available for album search, so it falls back to date there.
+  const wanted = params.get("sort");
+  const sort = wanted === "newest" ? "newest" : wanted === "date" || by === "album" ? "date" : "popular";
   if (!q) return { q, by, sort, results: null, error: null };
   try {
     const results = await api<Album[]>(`/albums/search?q=${encodeURIComponent(q)}&by=${by}&sort=${sort}`);
@@ -40,6 +42,9 @@ export function shouldRevalidate({ formMethod, defaultShouldRevalidate }: Should
 export default function Search() {
   const { q, by, sort, results, error } = useLoaderData<typeof clientLoader>();
   const [text, setText] = useState(q);
+  const [pickedBy, setPickedBy] = useState(by);
+  const [pickedSort, setPickedSort] = useState(sort);
+  const canPopular = pickedBy !== "album";
   const searching = useNavigation().state === "loading";
   return (
     <>
@@ -48,7 +53,7 @@ export default function Search() {
         <div style={{ display: "flex", gap: "0.5rem", alignItems: "end", flexWrap: "wrap", marginBottom: "0.75rem" }}>
           <label style={{ margin: 0 }}>
             Search by
-            <select name="by" defaultValue={by} style={{ display: "block", padding: "0.5rem", font: "inherit" }}>
+            <select name="by" value={pickedBy} onChange={(e) => setPickedBy(e.target.value as typeof by)} style={{ display: "block", padding: "0.5rem", font: "inherit" }}>
               <option value="album">Album</option>
               <option value="artist">Artist or group</option>
               <option value="song">Song</option>
@@ -56,8 +61,8 @@ export default function Search() {
           </label>
           <label style={{ margin: 0 }}>
             Sort by
-            <select name="sort" defaultValue={sort} style={{ display: "block", padding: "0.5rem", font: "inherit" }}>
-              <option value="popular">Most popular (artists only)</option>
+            <select name="sort" value={canPopular || pickedSort !== "popular" ? pickedSort : "date"} onChange={(e) => setPickedSort(e.target.value as typeof sort)} style={{ display: "block", padding: "0.5rem", font: "inherit" }}>
+              {canPopular && <option value="popular">Most popular</option>}
               <option value="date">Oldest first</option>
               <option value="newest">Newest first</option>
             </select>
