@@ -67,7 +67,7 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 summary { cursor: pointer; }
 summary h2 { display: inline; }
 .rate { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; }
-.star-row { position: relative; display: inline-block; white-space: nowrap; color: var(--border); line-height: 1; }
+.star-row { position: relative; display: inline-block; width: fit-content; white-space: nowrap; color: var(--border); line-height: 1; }
 .star-row > span { position: absolute; inset: 0 auto 0 0; overflow: hidden; color: gold; }
 .stars { position: relative; font-size: 1.8rem; }
 .star-buttons { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(5, 1fr); }
@@ -147,3 +147,7 @@ hr { margin: 0 0 2rem; border: 0; border-top: 1px solid var(--border); }
 .diary-actions form { display: inline; margin: 0; }
 .diary-actions button { padding: 0.35rem; border: 0; background: none; color: var(--muted); }
 .diary-actions button:hover { color: var(--accent); }
+
+/* Back-to-top button, fixed in the corner of every page. */
+.scroll-top { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 5; display: grid; place-items: center; width: 2.75rem; height: 2.75rem;
+  padding: 0; border-radius: 50%; background: var(--accent); border-color: var(--accent); color: var(--card); box-shadow: 0 2px 8px rgb(0 0 0 / 0.25); }

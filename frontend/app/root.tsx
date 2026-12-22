@@ -1,5 +1,6 @@
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
 
+import { ScrollTop } from "./components/ScrollTop";
 import "./app.css";
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -15,6 +16,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         {children}
+        <ScrollTop />
         <ScrollRestoration />
         <Scripts />
       </body>
