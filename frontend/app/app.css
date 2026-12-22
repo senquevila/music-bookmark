@@ -80,3 +80,15 @@ input[type="search"] { padding-left: 2.2rem; background: var(--card) no-repeat 0
 
 /* Divider between the search form and its results. */
 hr { margin: 0 0 2rem; border: 0; border-top: 1px solid var(--border); }
+
+/* Bookmark detail popup: rating and "search on" links. */
+.modal { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 1rem; background: rgb(0 0 0 / 0.5); }
+.modal-body { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; width: min(26rem, 100%);
+  max-height: 100%; overflow: auto; padding: 1.5rem; background: var(--card); border: 1px solid var(--border); border-radius: 8px; text-align: center; }
+.modal-body .cover { max-width: 11rem; }
+.modal-body h2 { margin: 0; }
+.modal-close { position: absolute; top: 0.5rem; right: 0.5rem; display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0;
+  border-radius: 6px; background: var(--accent); border-color: var(--accent); color: var(--card); }
+.providers { display: flex; gap: 0.5rem; justify-content: center; }
+.providers a { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border: 1px solid var(--border); border-radius: 8px; color: inherit; }
+.providers a:hover { background: var(--accent); color: var(--card); border-color: var(--accent); }

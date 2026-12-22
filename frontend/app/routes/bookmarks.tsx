@@ -2,58 +2,36 @@ import { useState } from "react";
 import { Form, Link, useLoaderData } from "react-router";
 
 import { api, type Bookmark } from "../api";
+import { BookmarkDetail, year } from "../components/BookmarkDetail";
 import { Cover } from "../components/Cover";
 import type { Route } from "./+types/bookmarks";
 
-const WORDS = ["Awful", "Poor", "Good", "Great", "Masterpiece"];
 const stars = (n: number) => "★".repeat(n) + "☆".repeat(5 - n);
 
 function Card({ b }: { b: Bookmark }) {
-  const [hover, setHover] = useState(0); // star under the pointer, for the live preview
-  const [rating, setRating] = useState(false); // clicking the card opens the rating controls
+  const [open, setOpen] = useState(false); // clicking the card opens the detail popup
   const name = b.song_name || b.album_name;
+
   return (
-    <li className="card" onClick={() => setRating(!rating)}>
+    <li className="card" onClick={() => setOpen(true)}>
       <Cover url={b.cover_url} album={b.album_name} artist={b.artist_name} />
       <strong>{b.song_name || `${b.album_name}${year(b.release_date)}`}</strong>
       {b.song_name && <span>{`${b.album_name}${year(b.release_date)}`}</span>}
       <span>{b.artist_name}</span>
-      <button type="button" aria-expanded={rating} aria-label={`Rating: ${b.vote} of 5 stars`}>
+      <button type="button" aria-label={`Rating: ${b.vote} of 5 stars`}>
         {stars(b.vote)}
       </button>
       <time dateTime={b.created_at}>{new Date(b.created_at).toLocaleDateString()}</time>
       <Form method="post" onClick={(e) => e.stopPropagation()}>
         <input type="hidden" name="id" value={b.id} />
-        {rating && (
-          <div className="rate" onMouseLeave={() => setHover(0)}>
-            <div className="stars">
-              {[1, 2, 3, 4, 5].map((n) => (
-                <button
-                  key={n}
-                  name="vote"
-                  value={b.vote === n ? 0 : n} // clicking the current rating clears it
-                  aria-pressed={n <= b.vote}
-                  aria-label={`Rate ${name} ${n} of 5`}
-                  onMouseEnter={() => setHover(n)}
-                  onFocus={() => setHover(n)}
-                  onBlur={() => setHover(0)}
-                >
-                  {n <= (hover || b.vote) ? "★" : "☆"}
-                </button>
-              ))}
-            </div>
-            <span className="hint">{WORDS[(hover || b.vote) - 1] ?? "Rate this"}</span>
-          </div>
-        )}
         <button type="submit" aria-label={`Remove ${name}`}>
           Remove
         </button>
       </Form>
+      {open && <BookmarkDetail b={b} onClose={() => setOpen(false)} />}
     </li>
   );
 }
-
-const year = (date: string | null) => (date ? ` (${date.slice(0, 4)})` : "");
 
 // Never calls MusicBrainz (AC5.4).
 export async function clientLoader() {

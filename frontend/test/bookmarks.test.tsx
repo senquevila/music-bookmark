@@ -62,6 +62,18 @@ describe("star rating", () => {
   });
 });
 
+describe("detail popup", () => {
+  it("opens on click with provider searches and closes with Escape", async () => {
+    mockApi({ "GET /api/me": me(), "GET /api/bookmarks": { json: [item(1, "The Wall")] } });
+    renderApp("/bookmarks");
+    await userEvent.click(await screen.findByText("The Wall", { selector: "strong" }));
+    expect(screen.getByRole("dialog", { name: "The Wall" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Spotify" })).toHaveAttribute("href", "https://open.spotify.com/search/Pink%20Floyd%20The%20Wall");
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});
+
 describe("layout and accessibility", () => {
   it("has main navigation and labelled inputs (NFR3)", async () => {
     mockApi({ "GET /api/me": me(), "GET /api/bookmarks": { json: [] } });
