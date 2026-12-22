@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy import inspect, text
 from sqlalchemy.orm import sessionmaker
 
-from app import musicbrainz, security
+from app import deezer, musicbrainz, security
 from app.config import Settings
 from app.db import make_engine
 from app.errors import ApiError, register_error_handlers
@@ -22,6 +22,7 @@ def create_app(
     settings: Settings | None = None,
     musicbrainz_transport: httpx.AsyncBaseTransport | None = None,
     musicbrainz_limiter: musicbrainz.RateLimiter | None = None,
+    deezer_transport: httpx.AsyncBaseTransport | None = None,
     frontend_dir: Path | None = DEFAULT_FRONTEND_DIR,
 ) -> FastAPI:
     settings = settings or Settings()
@@ -39,7 +40,9 @@ def create_app(
         app.state.musicbrainz = musicbrainz.MusicBrainz(  # one client for the app's life
             settings.musicbrainz_contact, musicbrainz_transport, musicbrainz_limiter
         )
+        app.state.deezer = deezer.Deezer(deezer_transport)
         yield
+        await app.state.deezer.aclose()
         await app.state.musicbrainz.aclose()
         engine.dispose()
 

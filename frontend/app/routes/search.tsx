@@ -44,7 +44,7 @@ export default function Search() {
   return (
     <>
       <h1>Search albums</h1>
-      <Form method="get" role="search">
+      <Form method="get" role="search" onSubmit={(e) => !text.trim() && e.preventDefault()}>
         <div style={{ display: "flex", gap: "0.5rem", alignItems: "end", flexWrap: "wrap", marginBottom: "0.75rem" }}>
           <label style={{ margin: 0 }}>
             Search by
@@ -66,9 +66,6 @@ export default function Search() {
             Search for
             <input name="q" type="search" style={{ maxWidth: "none" }} value={text} onChange={(e) => setText(e.target.value)} />
           </label>
-          <button type="submit" disabled={!text.trim()}>
-            Search
-          </button>
         </div>
       </Form>
       <div aria-live="polite">

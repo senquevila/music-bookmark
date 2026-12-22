@@ -61,6 +61,13 @@ def fake_musicbrainz() -> FakeMusicBrainz:
 
 
 @pytest.fixture
+def fake_deezer() -> FakeMusicBrainz:
+    fake = FakeMusicBrainz()  # same recorder; by default Deezer is "down", so MusicBrainz answers
+    fake.fail(httpx.ConnectError("down"))
+    return fake
+
+
+@pytest.fixture
 def clock() -> FakeClock:
     return FakeClock()
 
@@ -71,8 +78,8 @@ def limiter(clock) -> RateLimiter:
 
 
 @pytest.fixture
-def app(fake_musicbrainz, limiter):
-    app = create_app(make_settings(), httpx.MockTransport(fake_musicbrainz), limiter, frontend_dir=None)
+def app(fake_musicbrainz, fake_deezer, limiter):
+    app = create_app(make_settings(), httpx.MockTransport(fake_musicbrainz), limiter, frontend_dir=None, deezer_transport=httpx.MockTransport(fake_deezer))
     with TestClient(app):  # keeps the lifespan (tables, MusicBrainz client) running for the test
         yield app
 

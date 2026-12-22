@@ -1,12 +1,13 @@
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Path, Query, Request
 from pydantic import StringConstraints
 from sqlalchemy.orm import Session as DbSession
 
 from app import security
 from app.db import get_db
+from app.deezer import DeezerUnavailable
 from app.models import User
 from app.routes.bookmarks import find_bookmark
 from app.schemas import AlbumInfoOut, AlbumResultOut, TrackOut
@@ -23,18 +24,26 @@ async def search(
     by: Literal["album", "artist", "song"] = "album",
     sort: Literal["date", "newest", "popular"] = "date",
 ):
-    return await request.app.state.musicbrainz.search_albums(q, by, sort)
+    # Deezer first; MusicBrainz when it finds nothing or is down.
+    try:
+        found = await request.app.state.deezer.search_albums(q, by, sort)
+    except DeezerUnavailable:
+        found = []
+    return found or await request.app.state.musicbrainz.search_albums(q, by, sort)
 
 
-# Declared after /search so "search" isn't taken for an mbid.
+# Declared after /search so "search" isn't taken for an id. A Deezer id is digits; a MusicBrainz one a UUID.
 @router.get("/{mbid}", response_model=AlbumInfoOut)
 async def info(
-    mbid: UUID,
+    mbid: Annotated[str, Path(pattern=r"^(\d+|[0-9a-fA-F-]{36})$")],
     request: Request,
     user: User = Depends(security.current_user),
     db: DbSession = Depends(get_db),
 ):
-    found = await request.app.state.musicbrainz.album_info(str(mbid))
+    if mbid.isdigit():
+        found = await request.app.state.deezer.album_info(mbid)
+    else:
+        found = await request.app.state.musicbrainz.album_info(str(UUID(mbid)))
     bookmark = find_bookmark(db, user.id, found.artist, found.name)
     return AlbumInfoOut(
         name=found.name,
