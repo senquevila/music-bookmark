@@ -41,6 +41,15 @@ export async function clientLoader() {
 export async function clientAction({ request }: Route.ClientActionArgs) {
   const form = await request.formData();
   const id = form.get("id");
+  if (form.has("logged_on")) {
+    await api(`/bookmarks/${id}/log`, { method: "POST", json: {
+      logged_on: form.get("logged_on"),
+      review: form.get("review") || null,
+      liked: form.has("liked"),
+      tags: String(form.get("tags") ?? "").split(",").map((t) => t.trim()).filter(Boolean),
+    } });
+    return { logged: true };
+  }
   if (form.has("vote")) await api(`/bookmarks/${id}/vote`, { method: "PUT", json: { vote: Number(form.get("vote")) } });
   else await api(`/bookmarks/${id}`, { method: "DELETE" });
   return null;

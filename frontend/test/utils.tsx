@@ -7,6 +7,7 @@ import * as app from "../app/routes/app";
 import * as bookmark from "../app/routes/bookmark";
 import * as logout from "../app/routes/logout";
 import * as bookmarks from "../app/routes/bookmarks";
+import * as diary from "../app/routes/diary";
 import * as login from "../app/routes/login";
 import * as search from "../app/routes/search";
 import * as signup from "../app/routes/signup";
@@ -57,6 +58,7 @@ export function renderApp(entry: string) {
       { index: true, ...asRoute("", search), path: undefined },
       asRoute("album", album),
       asRoute("bookmarks", bookmarks),
+      asRoute("diary", diary),
     ]),
   ]);
   return render(<Stub initialEntries={[entry]} />);

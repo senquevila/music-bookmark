@@ -66,7 +66,7 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 /* Collapsible groups: the h2 inside the summary stays inline next to the arrow. */
 summary { cursor: pointer; }
 summary h2 { display: inline; }
-.rate { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; margin: 0.25rem 0; }
+.rate { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; }
 .stars { display: flex; flex-wrap: nowrap; }
 .stars button { padding: 0.1rem 0.2rem; border: 0; background: none; font-size: 1.4rem; color: gold; }
 /* Magnifier inside the search box: a hint that Enter runs the search. */
@@ -83,12 +83,49 @@ hr { margin: 0 0 2rem; border: 0; border-top: 1px solid var(--border); }
 
 /* Bookmark detail popup: rating and "search on" links. */
 .modal { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 1rem; background: rgb(0 0 0 / 0.5); }
-.modal-body { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; width: min(26rem, 100%);
-  max-height: 100%; overflow: auto; padding: 1.5rem; background: var(--card); border: 1px solid var(--border); border-radius: 8px; text-align: center; }
-.modal-body .cover { max-width: 11rem; }
+.modal-body { position: relative; display: grid; grid-template-columns: minmax(8rem, 16rem) 1fr; grid-template-rows: 1fr auto; gap: 1.5rem 2rem; width: max(60%, min(26rem, 100%));
+  min-height: 75%; max-height: 100%; overflow: auto; padding: 2rem 2rem 0; background: var(--card); border: 1px solid var(--border); border-radius: 8px; }
+.modal-body > .cover { align-self: start; }
+.modal-main { display: flex; flex-direction: column; gap: 1rem; }
+.modal-main > .hint { margin-top: -0.75rem; }
 .modal-body h2 { margin: 0; }
+.modal-body h2 small { font-weight: normal; color: var(--muted); }
+.modal-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.modal-row > * { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; margin: 0; }
+.modal-row .providers { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; max-width: 12rem; }
+.modal-row .providers::before { content: "Listen on"; flex-basis: 100%; color: var(--muted); font-size: 0.9rem; }
+.modal-footer { grid-column: 1 / -1; display: flex; justify-content: flex-end; align-items: center; gap: 1rem; margin: 0 -2rem; padding: 0.75rem 2rem; border-top: 1px solid var(--border); }
+.modal-footer button { padding: 0.5rem 1.6rem; border-radius: 6px; background: var(--accent); border-color: var(--accent); color: var(--card); font-weight: 600; }
+@media (max-width: 40rem) { .modal-body { grid-template-columns: 1fr; } .modal-body .cover { max-width: 10rem; margin: auto; } }
 .modal-close { position: absolute; top: 0.5rem; right: 0.5rem; display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0;
   border-radius: 6px; background: var(--accent); border-color: var(--accent); color: var(--card); }
 .providers { display: flex; gap: 0.5rem; justify-content: center; }
 .providers a { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border: 1px solid var(--border); border-radius: 8px; color: inherit; }
 .providers a:hover { background: var(--accent); color: var(--card); border-color: var(--accent); }
+
+/* Log form in the popup, and the diary list. */
+.log { flex: 1; display: flex; flex-direction: column; gap: 0.75rem; }
+.log label { display: flex; align-items: center; gap: 0.5rem; margin: 0; }
+.log label:has(.tag-input) { flex-wrap: wrap; }
+.log .tag-input { flex-basis: 100%; }
+.log input[type="date"] { width: auto; }
+.tags { display: flex; flex-wrap: wrap; gap: 0.3rem; list-style: none; margin: 0.25rem 0 0; padding: 0; }
+.chip { display: inline-flex; align-items: center; gap: 0.2rem; padding: 0.1rem 0.45rem; border-radius: 4px; font-size: 0.85rem;
+  background: hsl(var(--hue) 70% 88%); color: hsl(var(--hue) 45% 28%); }
+.chip button { padding: 0 0.15rem; border: 0; background: none; color: inherit; line-height: 1; opacity: 0.6; }
+.chip button:hover { opacity: 1; }
+.diary .tags li { display: inline-flex; padding: 0.1rem 0.45rem; border: 0; }
+.like { position: relative; cursor: pointer; }
+.like input { position: absolute; opacity: 0; pointer-events: none; }
+.like svg { fill: var(--border); transition: fill 0.15s; }
+.like input:checked + svg, .liked { fill: #e5484d; color: #e5484d; }
+.like input:focus-visible + svg { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tag-input { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; padding: 0.3rem; border: 1px solid var(--border); border-radius: 6px; cursor: text; }
+.tag-input input { flex: 1; min-width: 6rem; border: 0; padding: 0.2rem; background: none; outline: none; }
+.tag-input:focus-within { border-color: var(--accent); }
+.log textarea { flex: 1; min-height: 8rem; padding: 0.5rem; resize: none; font: inherit; border: 1px solid var(--border); border-radius: 6px; }
+.diary { list-style: none; margin: 0 0 1.5rem; padding: 0; }
+.diary li { display: grid; grid-template-columns: 2rem 3.5rem 1fr auto; gap: 0.75rem; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--border); }
+.diary .cover { width: 3.5rem; }
+.diary time { font-weight: 600; color: var(--muted); text-align: center; }
+.diary p { margin: 0.25rem 0 0; }

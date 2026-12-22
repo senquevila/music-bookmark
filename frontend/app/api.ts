@@ -28,6 +28,8 @@ export type Bookmark = {
   created_at: string;
 };
 
+export type DiaryEntry = { id: number; logged_on: string; review: string | null; tags: string[]; liked: boolean; vote: number; bookmark: Bookmark };
+
 type Options = { method?: string; json?: unknown };
 
 /**

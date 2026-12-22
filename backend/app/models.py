@@ -1,6 +1,6 @@
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
-from sqlalchemy import DateTime, ForeignKey, String, UniqueConstraint
+from sqlalchemy import JSON, Date, DateTime, ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 from sqlalchemy.types import TypeDecorator
 
@@ -63,3 +63,21 @@ class Bookmark(Base):
     release_date: Mapped[str | None]  # the album's date, "1979-11-30" or "1979"
     vote: Mapped[int] = mapped_column(default=0, server_default="0")  # stars, 0 (unrated) to 5
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
+
+
+class LogEntry(Base):
+    """One diary line: the user listened to a bookmark on a day (the same album can be logged many times)."""
+
+    __tablename__ = "log_entries"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    bookmark_id: Mapped[int] = mapped_column(ForeignKey("bookmarks.id", ondelete="CASCADE"))
+    logged_on: Mapped[date] = mapped_column(Date)
+    review: Mapped[str | None]
+    tags: Mapped[list[str]] = mapped_column(JSON, default=list)
+    liked: Mapped[bool] = mapped_column(default=False)
+    vote: Mapped[int] = mapped_column(default=0)  # the bookmark's stars when it was logged
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
+
+    bookmark: Mapped[Bookmark] = relationship()

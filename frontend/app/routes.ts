@@ -7,6 +7,7 @@ export default [
     index("routes/search.tsx"),
     route("album", "routes/album.tsx"),
     route("bookmarks", "routes/bookmarks.tsx"),
+    route("diary", "routes/diary.tsx"),
   ]),
   route("logout", "routes/logout.tsx"), // resource route: only an action
   route("bookmark", "routes/bookmark.tsx"), // resource route: only an action, no UI

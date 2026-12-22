@@ -1,8 +1,9 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
+Tag = Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, min_length=1, max_length=30)]
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 
 
@@ -53,6 +54,37 @@ class BookmarkOut(BaseModel):
 
 class VoteIn(BaseModel):
     vote: int = Field(ge=0, le=5)  # stars; 0 = unrated
+
+
+class LogIn(BaseModel):
+    logged_on: date
+    review: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] | None = None
+    tags: list[Tag] = Field(default=[], max_length=10)
+    liked: bool = False
+
+    @field_validator("tags")
+    @classmethod
+    def dedupe(cls, v: list[str]) -> list[str]:
+        return list(dict.fromkeys(v))
+
+    @field_validator("logged_on")
+    @classmethod
+    def not_future(cls, v: date) -> date:
+        if v > date.today():
+            raise ValueError("can't log a day that hasn't happened")
+        return v
+
+
+class DiaryOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    logged_on: date
+    review: str | None
+    tags: list[str]
+    liked: bool
+    vote: int
+    bookmark: BookmarkOut
 
 
 class AlbumResultOut(BaseModel):

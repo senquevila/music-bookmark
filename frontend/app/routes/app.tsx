@@ -17,6 +17,7 @@ export default function AppLayout() {
             Search
           </NavLink>
           <NavLink to="/bookmarks">Bookmarks</NavLink>
+          <NavLink to="/diary">Diary</NavLink>
         </nav>
         <img src="/favicon.svg" alt="" width="48" height="48" />
         <Form method="post" action="/logout" className="logout">

@@ -1,15 +1,16 @@
 from fastapi import APIRouter, Depends, Response
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session as DbSession
 
 from app import security
 from app.db import get_db
 from app.errors import ApiError
-from app.models import Bookmark, User
-from app.schemas import BookmarkIn, BookmarkOut, VoteIn
+from app.models import Bookmark, LogEntry, User
+from app.schemas import BookmarkIn, BookmarkOut, DiaryOut, LogIn, VoteIn
 
 router = APIRouter(prefix="/bookmarks")
+diary = APIRouter(prefix="/diary")
 
 
 def album_key(album: str, song: str | None = None) -> str:
@@ -77,6 +78,7 @@ def delete_bookmark(
     bookmark = db.scalar(select(Bookmark).where(Bookmark.id == bookmark_id, Bookmark.user_id == user.id))
     if bookmark is None:
         raise ApiError(404, "bookmark_not_found", "Bookmark not found.")
+    db.execute(delete(LogEntry).where(LogEntry.bookmark_id == bookmark.id))  # SQLite doesn't enforce the cascade
     db.delete(bookmark)
     db.commit()
 
@@ -91,3 +93,34 @@ def vote_bookmark(
     bookmark.vote = body.vote
     db.commit()
     return bookmark
+
+
+@router.post("/{bookmark_id}/log", response_model=DiaryOut, status_code=201)
+def log_bookmark(
+    bookmark_id: int, body: LogIn, user: User = Depends(security.current_user), db: DbSession = Depends(get_db)
+):
+    bookmark = db.scalar(select(Bookmark).where(Bookmark.id == bookmark_id, Bookmark.user_id == user.id))
+    if bookmark is None:
+        raise ApiError(404, "bookmark_not_found", "Bookmark not found.")
+    entry = LogEntry(
+        user_id=user.id, bookmark=bookmark, logged_on=body.logged_on, review=body.review or None, tags=body.tags, liked=body.liked,
+        vote=bookmark.vote,
+    )
+    db.add(entry)
+    db.commit()
+    return entry
+
+
+@diary.get("", response_model=list[DiaryOut])
+def list_diary(user: User = Depends(security.current_user), db: DbSession = Depends(get_db)):
+    query = select(LogEntry).where(LogEntry.user_id == user.id)
+    return db.scalars(query.order_by(LogEntry.logged_on.desc(), LogEntry.id.desc())).all()
+
+
+@diary.delete("/{entry_id}", status_code=204)
+def delete_entry(entry_id: int, user: User = Depends(security.current_user), db: DbSession = Depends(get_db)):
+    entry = db.scalar(select(LogEntry).where(LogEntry.id == entry_id, LogEntry.user_id == user.id))
+    if entry is None:
+        raise ApiError(404, "entry_not_found", "Diary entry not found.")
+    db.delete(entry)
+    db.commit()
