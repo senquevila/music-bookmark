@@ -33,9 +33,14 @@ async def search(
     except DeezerUnavailable:
         found = []
     results = found or await request.app.state.musicbrainz.search_albums(q, by, sort, artist or "")
-    out = []
+    out, seen = [], set()
     for r in results:
         item = AlbumResultOut.model_validate(r, from_attributes=True)
+        # Same artist + title + song is the same card (Deezer lists clean/explicit editions apart); first wins.
+        key = (item.artist.strip().casefold(), item.name.strip().casefold(), item.song.strip().casefold())
+        if key in seen:
+            continue
+        seen.add(key)
         bookmark = find_bookmark(db, user.id, item.artist, item.name, item.song or None)
         item.bookmark_id = bookmark.id if bookmark else None
         out.append(item)

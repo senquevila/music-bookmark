@@ -55,7 +55,7 @@ def create_app(
         return JSONResponse({"code": "album_not_found", "message": "Album not found."}, status_code=404)
 
     api = APIRouter(prefix="/api", dependencies=[Depends(security.require_json)])
-    for router in (auth.router, albums.router, bookmarks.router, bookmarks.diary):
+    for router in (auth.router, albums.router, bookmarks.router, bookmarks.diary, bookmarks.backup):
         api.include_router(router)
     app.include_router(api)
 

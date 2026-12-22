@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
@@ -119,3 +119,19 @@ class TrackOut(BaseModel):
 
 class AlbumInfoOut(AlbumResultOut):
     tracks: list[TrackOut]
+
+
+class BackupBookmark(BookmarkIn):
+    id: int  # only to link diary entries; restore assigns new ids
+    vote: int = Field(default=0, ge=0, le=5)
+    created_at: datetime | None = None
+
+
+class BackupEntry(LogIn):
+    bookmark_id: int
+
+
+class BackupFile(BaseModel):
+    version: Literal[1]
+    bookmarks: list[BackupBookmark] = Field(max_length=100_000)
+    diary: list[BackupEntry] = Field(max_length=1_000_000)

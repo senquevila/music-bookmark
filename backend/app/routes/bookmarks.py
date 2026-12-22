@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, Response
+from fastapi.responses import JSONResponse
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session as DbSession
@@ -6,11 +7,12 @@ from sqlalchemy.orm import Session as DbSession
 from app import security
 from app.db import get_db
 from app.errors import ApiError
-from app.models import Bookmark, LogEntry, User
-from app.schemas import BookmarkIn, BookmarkOut, DiaryOut, LogIn, VoteIn
+from app.models import Bookmark, LogEntry, User, utcnow
+from app.schemas import BackupFile, BookmarkIn, BookmarkOut, DiaryOut, LogIn, VoteIn
 
 router = APIRouter(prefix="/bookmarks")
 diary = APIRouter(prefix="/diary")
+backup = APIRouter(prefix="/backup")
 
 
 def album_key(album: str, song: str | None = None) -> str:
@@ -139,4 +141,59 @@ def delete_entry(entry_id: int, user: User = Depends(security.current_user), db:
     if entry is None:
         raise ApiError(404, "entry_not_found", "Diary entry not found.")
     db.delete(entry)
+    db.commit()
+
+
+@backup.get("")
+def download_backup(user: User = Depends(security.current_user), db: DbSession = Depends(get_db)):
+    """Everything this user owns (bookmarks and diary) as one JSON file. Other accounts are never included."""
+    bookmarks = db.scalars(select(Bookmark).where(Bookmark.user_id == user.id).order_by(Bookmark.id)).all()
+    entries = db.scalars(select(LogEntry).where(LogEntry.user_id == user.id).order_by(LogEntry.id)).all()
+    now = utcnow()
+    body = {
+        "version": 1,
+        "exported_at": now.isoformat(),
+        "bookmarks": [BookmarkOut.model_validate(b).model_dump(mode="json") for b in bookmarks],
+        "diary": [
+            {"bookmark_id": e.bookmark_id, "logged_on": e.logged_on.isoformat(), "review": e.review,
+             "tags": e.tags, "liked": e.liked, "vote": e.vote}
+            for e in entries
+        ],
+    }
+    return JSONResponse(body, headers={"Content-Disposition": f'attachment; filename="music-bookmark-backup-{now:%Y%m%d-%H%M%S}.json"'})
+
+
+@backup.put("", status_code=204)
+def restore_backup(body: BackupFile, user: User = Depends(security.current_user), db: DbSession = Depends(get_db)):
+    """Replace this user's bookmarks and diary with the file's. All or nothing."""
+    ids = {b.id for b in body.bookmarks}
+    if len(ids) != len(body.bookmarks) or any(e.bookmark_id not in ids for e in body.diary):
+        raise ApiError(422, "invalid_backup", "This backup file is inconsistent.")
+    keys = {(b.artist_name.casefold(), album_key(b.album_name, b.song_name)) for b in body.bookmarks}
+    if len(keys) != len(body.bookmarks):
+        raise ApiError(422, "invalid_backup", "This backup file has duplicate bookmarks.")
+    db.execute(delete(LogEntry).where(LogEntry.user_id == user.id))
+    db.execute(delete(Bookmark).where(Bookmark.user_id == user.id))
+    created: dict[int, Bookmark] = {}
+    for b in body.bookmarks:
+        created[b.id] = Bookmark(
+            user_id=user.id,
+            album_name=b.album_name,
+            artist_name=b.artist_name,
+            artist_key=b.artist_name.strip().casefold(),
+            album_key=album_key(b.album_name, b.song_name),
+            song_name=b.song_name,
+            release_date=b.release_date,
+            cover_url=b.cover_url,
+            mbid=b.mbid,
+            vote=b.vote,
+            **({"created_at": b.created_at} if b.created_at else {}),
+        )
+    db.add_all(created.values())
+    db.flush()
+    db.add_all(
+        LogEntry(user_id=user.id, bookmark_id=created[e.bookmark_id].id, logged_on=e.logged_on, review=e.review,
+                 tags=e.tags, liked=e.liked, vote=e.vote or 0)
+        for e in body.diary
+    )
     db.commit()
