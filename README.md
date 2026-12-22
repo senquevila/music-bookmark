@@ -1,12 +1,25 @@
 # Music Bookmark
 
-Search albums on [MusicBrainz](https://musicbrainz.org) and keep a personal list of the ones you want to remember.
-Several accounts can share one install, each with its own bookmarks. No API keys are needed.
+Search albums, artists and songs, bookmark the ones you want to remember, rate them, and keep a listening diary.
+Several accounts can share one install, each with its own bookmarks and diary. No API keys are needed.
 
 Built spec-first: see [`specs/`](specs) (constitution, spec, plan, tasks).
 
 **Stack:** FastAPI + SQLAlchemy + SQLite (backend), React Router in SPA mode + TypeScript (frontend).
-Music data: MusicBrainz (search, tracks) and the Cover Art Archive (covers).
+Music data: [Deezer](https://developers.deezer.com/api) first, with [MusicBrainz](https://musicbrainz.org) and the
+Cover Art Archive as the fallback when Deezer finds nothing or is down.
+
+## Features
+
+- **Search** by album, artist or song, optionally narrowed to one artist ("Filter by artist"). Sort by popularity
+  (artist and song searches), oldest or newest. Results are grouped by kind and the groups collapse.
+- **Bookmarks** for albums and songs, in two collapsible groups. Click a card to open its detail popup.
+- **Rating:** 1–5 stars, set in the popup.
+- **Listen elsewhere:** the popup has icon links that search the artist and title on Deezer, Spotify, Apple Music
+  and YouTube (plain search URLs, no accounts or keys).
+- **Log and diary:** press **Log** in the popup to record that you listened on a given day, with an optional
+  review. The **Diary** tab lists entries newest first, grouped by month. The same item can be logged many times.
+  Each entry keeps the stars the bookmark had when it was logged.
 
 ## Setup
 
@@ -41,8 +54,8 @@ cd ../backend && uv run fastapi run --port 8005    # http://localhost:8005
 
 Then sign up and search. Use another port if you like, but match `BACKEND_URL` in `frontend/vite.config.ts`.
 
-MusicBrainz allows about one request per second, so the app queues its requests. Search takes a second or two,
-and opening an album takes a few seconds because it needs two requests.
+Deezer answers quickly. When the app falls back to MusicBrainz it allows about one request per second, so the app
+queues its requests: search takes a second or two, and opening an album takes a few seconds (two requests).
 
 ## Tests
 
@@ -51,7 +64,12 @@ cd backend  && uv run pytest && uv run ruff check .
 cd frontend && pnpm test && pnpm typecheck
 ```
 
-MusicBrainz is always faked in tests, so they need no network.
+Deezer and MusicBrainz are always faked in tests, so they need no network.
+
+## Upgrading an existing database
+
+Tables and columns added since the first release (`vote`, `song_name`, `release_date`, the `log_entries` table) are
+created when the backend starts, so an old `music_bookmark.db` keeps working. There are no migrations beyond that.
 
 ## Upgrading from the Last.fm version
 

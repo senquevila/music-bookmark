@@ -8,5 +8,4 @@ __pycache__/
 frontend/build/
 .DS_Store
 frontend/.react-router/
-.claude/settings*.json
 specs/
