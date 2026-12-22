@@ -152,3 +152,33 @@ def test_logout_ends_the_session(client):
     replay = TestClient(client.app)
     replay.cookies.set("session", cookie, path="/api")
     assert replay.get("/api/me").status_code == 401
+
+
+def test_rename_updates_the_name_and_refuses_taken_ones(app):
+    alice, bobby = signed_up(app, "alice"), signed_up(app, "bobby")
+    assert alice.put("/api/me", json={"username": "Alicia"}).json() == {"username": "Alicia"}
+    assert alice.get("/api/me").json() == {"username": "Alicia"}
+    assert bobby.put("/api/me", json={"username": " alicia "}).status_code == 422  # spaces aren't allowed
+    assert bobby.put("/api/me", json={"username": "ALICIA"}).status_code == 409
+    assert alice.put("/api/me", json={"username": "alicia"}).status_code == 200  # own name, other case
+
+
+def test_password_change_needs_the_current_one_and_signs_other_devices_out(app):
+    here = signed_up(app, "alice")
+    elsewhere = TestClient(app)
+
+    def login(client, password):
+        return client.post("/api/auth/login", json={"username": "alice", "password": password}).status_code
+
+    def change(current, new):
+        body = {"current_password": current, "new_password": new}
+        return here.put("/api/me/password", json=body).status_code
+
+    new = "another long password"
+    assert login(elsewhere, PASSWORD) == 200
+    assert change("nope", new) == 403
+    assert change(PASSWORD, "short") == 422
+    assert change(PASSWORD, new) == 204
+    assert here.get("/api/me").status_code == 200 and elsewhere.get("/api/me").status_code == 401
+    assert login(TestClient(app), PASSWORD) == 401
+    assert login(TestClient(app), new) == 200

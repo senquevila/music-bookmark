@@ -8,6 +8,7 @@ import * as bookmark from "../app/routes/bookmark";
 import * as logout from "../app/routes/logout";
 import * as bookmarks from "../app/routes/bookmarks";
 import * as diary from "../app/routes/diary";
+import * as account from "../app/routes/account";
 import * as login from "../app/routes/login";
 import * as search from "../app/routes/search";
 import * as signup from "../app/routes/signup";
@@ -53,6 +54,7 @@ export function renderApp(entry: string) {
     asRoute("/login", login),
     asRoute("/signup", signup),
     asRoute("/bookmark", { default: () => null, clientAction: bookmark.clientAction }),
+    asRoute("/account", { default: () => null, clientAction: account.clientAction }),
     asRoute("/logout", { default: () => null, clientAction: logout.clientAction }),
     asRoute("/", app, [
       { index: true, ...asRoute("", search), path: undefined },

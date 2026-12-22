@@ -5,6 +5,7 @@ import type { ShouldRevalidateFunctionArgs } from "react-router";
 import { api, ApiError, type Album } from "../api";
 import { BookmarkButton } from "../components/BookmarkButton";
 import { Cover } from "../components/Cover";
+import { useT } from "../i18n";
 import type { Route } from "./+types/search";
 
 const year = (date?: string) => (date ? ` (${date.slice(0, 4)})` : "");
@@ -41,6 +42,7 @@ export function shouldRevalidate({ formMethod, defaultShouldRevalidate }: Should
 }
 
 export default function Search() {
+  const t = useT();
   const { q, by, sort, artist, results, error } = useLoaderData<typeof clientLoader>();
   const [text, setText] = useState(q);
   const [artistText, setArtistText] = useState(artist);
@@ -51,40 +53,40 @@ export default function Search() {
   const searching = useNavigation().state === "loading";
   return (
     <>
-      <h1>Search albums</h1>
+      <h1>{t("Search albums")}</h1>
       <Form method="get" role="search" onSubmit={(e) => !text.trim() && e.preventDefault()}>
         <div style={{ display: "flex", gap: "0.5rem", alignItems: "start", flexWrap: "wrap", marginBottom: "0.75rem" }}>
           <label style={{ margin: 0 }}>
-            Search by
+            {t("Search by")}
             <select name="by" value={pickedBy} onChange={(e) => setPickedBy(e.target.value as typeof by)} style={{ display: "block", padding: "0.5rem", font: "inherit", minWidth: "12rem" }}>
-              <option value="album">Album</option>
-              <option value="artist">Artist or group</option>
-              <option value="song">Song</option>
+              <option value="album">{t("Album")}</option>
+              <option value="artist">{t("Artist or group")}</option>
+              <option value="song">{t("Song")}</option>
             </select>
           </label>
           <label style={{ margin: 0 }}>
-            Sort by
+            {t("Sort by")}
             <select name="sort" value={canPopular || pickedSort !== "popular" ? pickedSort : "date"} onChange={(e) => setPickedSort(e.target.value as typeof sort)} style={{ display: "block", padding: "0.5rem", font: "inherit", minWidth: "12rem" }}>
-              {canPopular && <option value="popular">Most popular</option>}
-              <option value="date">Oldest first</option>
-              <option value="newest">Newest first</option>
+              {canPopular && <option value="popular">{t("Most popular")}</option>}
+              <option value="date">{t("Oldest first")}</option>
+              <option value="newest">{t("Newest first")}</option>
             </select>
           </label>
           <div style={{ flex: 1, minWidth: "12rem" }}>
             <label style={{ margin: 0 }}>
-              Search for
+              {t("Search for")}
               <input name="q" type="search" style={{ maxWidth: "none" }} value={text} onChange={(e) => setText(e.target.value)} />
             </label>
             {pickedBy !== "artist" && (
               <label style={{ margin: "0.4rem 0 0", display: "flex", gap: "0.3rem", alignItems: "center", fontSize: "0.85rem" }}>
                 <input type="checkbox" checked={useArtist} onChange={(e) => { setUseArtist(e.target.checked); if (!e.target.checked) setArtistText(""); }} style={{ width: "0.9rem", height: "0.9rem", padding: 0 }} />
-                Filter by artist
+                {t("Filter by artist")}
               </label>
             )}
           </div>
           {pickedBy !== "artist" && useArtist && (
             <label style={{ margin: 0, minWidth: "10rem" }}>
-              Artist
+              {t("Artist")}
               <input name="artist" value={artistText} onChange={(e) => setArtistText(e.target.value)} />
             </label>
           )}
@@ -93,9 +95,9 @@ export default function Search() {
       </Form>
       <hr />
       <div aria-live="polite">
-        {searching && <div className="spinner" role="status" aria-label="Searching" />}
+        {searching && <div className="spinner" role="status" aria-label={t("Searching")} />}
         {!searching && error && <p role="alert">{error}</p>}
-        {!searching && results?.length === 0 && <p>No albums found for “{q}”.</p>}
+        {!searching && results?.length === 0 && <p>{t("No albums found for “{q}”.", { q })}</p>}
       </div>
       {!searching &&
         GROUPS.map(([kind, title]) => {
@@ -103,7 +105,7 @@ export default function Search() {
           return (
             albums.length > 0 && (
               <details open key={kind}>
-                <summary><h2>{title} ({albums.length})</h2></summary>
+                <summary><h2>{t(title)} ({albums.length})</h2></summary>
                 <ul className="grid">
                   {albums.map((album) => (
                     <li key={`${album.mbid}/${album.song}`} className="card">

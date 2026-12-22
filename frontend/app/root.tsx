@@ -1,6 +1,7 @@
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
 
 import { ScrollTop } from "./components/ScrollTop";
+import { useT } from "./i18n";
 import "./app.css";
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -29,16 +30,18 @@ export default function Root() {
 }
 
 export function HydrateFallback() {
-  return <p className="page" role="status">Loading…</p>;
+  const t = useT();
+  return <p className="page" role="status">{t("Loading…")}</p>;
 }
 
 export function ErrorBoundary({ error }: { error: unknown }) {
-  const message = isRouteErrorResponse(error) ? `${error.status} ${error.statusText}` : "Something went wrong.";
+  const t = useT();
+  const message = isRouteErrorResponse(error) ? `${error.status} ${error.statusText}` : t("Something went wrong.");
   return (
     <main className="page">
-      <h1>Oops</h1>
+      <h1>{t("Oops")}</h1>
       <p role="alert">{message}</p>
-      <a href="/">Back to start</a>
+      <a href="/">{t("Back to start")}</a>
     </main>
   );
 }

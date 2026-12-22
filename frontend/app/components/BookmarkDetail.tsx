@@ -3,10 +3,11 @@ import { createPortal } from "react-dom";
 import { Link, useFetcher } from "react-router";
 
 import type { Bookmark, DiaryEntry } from "../api";
+import { useT } from "../i18n";
 import { Cover } from "./Cover";
 
 const today = () => new Date().toLocaleDateString("sv"); // "2026-12-21": local day, ISO shape
-const WORDS = ["Awful", "Poor", "Good", "Great", "Masterpiece"];
+const WORDS = ["Awful", "Poor", "Good", "Great", "Masterpiece"]; // translated where shown
 
 const KNOCKOUT = { fill: "none", stroke: "var(--card)", strokeWidth: 1.8, strokeLinecap: "round" } as const; // drawn in the card colour
 const PROVIDERS = [
@@ -21,6 +22,7 @@ export const chipHue = (tag: string) => CHIP_HUES[[...tag].reduce((h, c) => h + 
 
 /** Notion-style tag box: Enter or comma makes a chip, Backspace on empty removes the last. Posts as one comma list. */
 function TagInput({ name, initial = [] }: { name: string; initial?: string[] }) {
+  const t = useT();
   const [tags, setTags] = useState(initial);
   const [text, setText] = useState("");
   const add = () => {
@@ -31,17 +33,17 @@ function TagInput({ name, initial = [] }: { name: string; initial?: string[] }) 
   return (
     <div className="tag-input">
       <input type="hidden" name={name} value={[...tags, text].join(",")} />
-      {tags.map((t) => (
-        <span key={t} className="chip" style={{ "--hue": chipHue(t) } as CSSProperties}>
-          {t}
-          <button type="button" aria-label={`Remove tag ${t}`} onClick={() => setTags(tags.filter((x) => x !== t))}>×</button>
+      {tags.map((tag) => (
+        <span key={tag} className="chip" style={{ "--hue": chipHue(tag) } as CSSProperties}>
+          {tag}
+          <button type="button" aria-label={t("Remove tag {tag}", { tag })} onClick={() => setTags(tags.filter((x) => x !== tag))}>×</button>
         </span>
       ))}
       <input
         value={text}
         maxLength={30}
-        placeholder={tags.length ? "" : "eg. vinyl"}
-        aria-label="Tags"
+        placeholder={tags.length ? "" : t("eg. vinyl")}
+        aria-label={t("Tags")}
         onChange={(e) => setText(e.target.value.replace(",", ""))}
         onBlur={add}
         onKeyDown={(e) => {
@@ -65,16 +67,20 @@ export const logJson = (form: FormData) => ({
 });
 
 /** Five stars, the first `value` gold: a gold row clipped over a grey one. */
-export const Stars = ({ value }: { value: number }) => (
-  <span className="star-row" role="img" aria-label={`${value} of 5 stars`}>
-    ★★★★★<span style={{ width: `${value * 20}%` }}>★★★★★</span>
-  </span>
-);
+export function Stars({ value }: { value: number }) {
+  const t = useT();
+  return (
+    <span className="star-row" role="img" aria-label={t("{n} of 5 stars", { n: value })}>
+      ★★★★★<span style={{ width: `${value * 20}%` }}>★★★★★</span>
+    </span>
+  );
+}
 
 export const year = (date: string | null) => (date ? ` (${date.slice(0, 4)})` : "");
 
 /** Popup with a bookmark's detail and its log form; given an `entry` it edits that diary entry instead. Escape, the backdrop and × close it. */
 export function BookmarkDetail({ b, entry, onClose }: { b: Bookmark; entry?: DiaryEntry; onClose: () => void }) {
+  const t = useT();
   const log = useFetcher<{ logged: boolean } | null>();
   const [hover, setHover] = useState(0); // star under the pointer, for the live preview
   const [vote, setVote] = useState(entry?.vote ?? b.vote); // saved with the log, which also updates the bookmark
@@ -102,11 +108,11 @@ export function BookmarkDetail({ b, entry, onClose }: { b: Bookmark; entry?: Dia
         <log.Form method="post" action={entry ? "/diary" : "/bookmarks"} id="log" className="log">
           <input type="hidden" name="id" value={entry?.id ?? b.id} />
           <label>
-            Listened on <input type="date" name="logged_on" defaultValue={entry?.logged_on ?? today()} max={today()} required aria-label="Date listened" />
+            {t("Listened on")} <input type="date" name="logged_on" defaultValue={entry?.logged_on ?? today()} max={today()} required aria-label={t("Date listened")} />
           </label>
-          <textarea name="review" defaultValue={entry?.review ?? ""} maxLength={1000} placeholder="Add a review…" aria-label="Review" />
+          <textarea name="review" defaultValue={entry?.review ?? ""} maxLength={1000} placeholder={t("Add a review…")} aria-label={t("Review")} />
           <label>
-            Tags <span className="hint">Enter to add</span>
+            {t("Tags")} <span className="hint">{t("Enter to add")}</span>
             <TagInput name="tags" initial={entry?.tags} />
           </label>
         </log.Form>
@@ -120,7 +126,7 @@ export function BookmarkDetail({ b, entry, onClose }: { b: Bookmark; entry?: Dia
           </div>
           <div className="rate" onMouseLeave={() => setHover(0)}>
             <input type="hidden" name="vote" value={vote} form="log" />
-              <span className="hint">{WORDS[(hover || vote) - 1] ?? "Rate this"}</span>
+              <span className="hint">{t(WORDS[(hover || vote) - 1] ?? "Rate this")}</span>
               <div className="stars">
                 <Stars value={hover || vote} />
                 <div className="star-buttons">
@@ -130,7 +136,7 @@ export function BookmarkDetail({ b, entry, onClose }: { b: Bookmark; entry?: Dia
                     type="button"
                     onClick={() => setVote(vote === n ? 0 : n)} // clicking the current rating clears it
                     aria-pressed={n <= vote}
-                    aria-label={`Rate ${name} ${n} of 5`}
+                    aria-label={t("Rate {name} {n} of 5", { name, n })}
                     onMouseEnter={() => setHover(n)}
                     onFocus={() => setHover(n)}
                     onBlur={() => setHover(0)}
@@ -140,8 +146,8 @@ export function BookmarkDetail({ b, entry, onClose }: { b: Bookmark; entry?: Dia
               </div>
             </div>
           <label className="like">
-            <span className="hint">Like</span>
-            <input type="checkbox" name="liked" form="log" defaultChecked={entry?.liked} aria-label="Like" />
+            <span className="hint">{t("Like")}</span>
+            <input type="checkbox" name="liked" form="log" defaultChecked={entry?.liked} aria-label={t("Like")} />
             <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d={HEART} /></svg>
           </label>
         </div>
@@ -149,14 +155,14 @@ export function BookmarkDetail({ b, entry, onClose }: { b: Bookmark; entry?: Dia
       <footer className="modal-footer">
         {saved && !entry && (
           <span role="status">
-            Logged ✓ <Link to="/diary">View diary</Link>
+            {t("Logged ✓")} <Link to="/diary">{t("View diary")}</Link>
           </span>
         )}
         <button type="submit" form="log" disabled={log.state !== "idle"}>
-          {entry ? "Save" : "Log"}
+          {entry ? t("Save") : t("Log")}
         </button>
       </footer>
-      <button type="button" className="modal-close" autoFocus aria-label="Close" title="Close" onClick={() => onClose()}>
+      <button type="button" className="modal-close" autoFocus aria-label={t("Close")} title={t("Close")} onClick={() => onClose()}>
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
       </button>
     </div>

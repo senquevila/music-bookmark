@@ -57,7 +57,8 @@ describe("logout", () => {
   it("calls the API and returns to /login (AC8.4)", async () => {
     const fetchMock = mockApi({ "GET /api/me": me(), "GET /api/bookmarks": { json: [] }, "POST /api/auth/logout": { status: 204 } });
     renderApp("/bookmarks");
-    await userEvent.click(await screen.findByRole("button", { name: "Log out" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Profile" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Log out" }));
     expect(await screen.findByRole("heading", { name: "Log in" })).toBeInTheDocument();
     expect(fetchMock.mock.calls.some(([url, init]) => String(url) === "/api/auth/logout" && init?.method === "POST")).toBe(true);
   });

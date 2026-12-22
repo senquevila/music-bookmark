@@ -22,6 +22,9 @@ Cover Art Archive as the fallback when Deezer finds nothing or is down.
 - **Log and diary:** press **Log** in the popup to record that you listened on a given day, with an optional
   review. The **Diary** tab lists entries newest first, grouped by month. The same item can be logged many times.
   Each entry keeps the stars the bookmark had when it was logged.
+- **Profile menu:** the button at the top right opens **Account**, **Settings** and **Log out**. Account changes
+  your username or password (changing the password signs out your other devices). Settings has the theme (light
+  or dark) and the language (English or Spanish), both saved in the browser, not in the account.
 
 ## Setup
 

@@ -1,5 +1,7 @@
 import { redirect } from "react-router";
 
+import { t } from "./i18n";
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -46,7 +48,7 @@ export async function api<T = void>(path: string, { method = "GET", json }: Opti
       body: json === undefined ? undefined : JSON.stringify(json),
     });
   } catch {
-    throw new ApiError(0, "network", "Can't reach the server. Check your connection and try again.");
+    throw new ApiError(0, "network", t("Can't reach the server. Check your connection and try again."));
   }
   if (response.status === 204) return undefined as T;
   const body = await response.json().catch(() => ({}));
@@ -54,7 +56,7 @@ export async function api<T = void>(path: string, { method = "GET", json }: Opti
 
   const code: string = body.code ?? "error";
   if (code === "not_authenticated") throw redirect("/login");
-  throw new ApiError(response.status, code, body.message ?? "Something went wrong.");
+  throw new ApiError(response.status, code, t(body.message ?? "Something went wrong."));
 }
 
 /** Turns an ApiError into `{error}` for a form to show; anything else (redirects) keeps going. */

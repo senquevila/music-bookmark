@@ -8,8 +8,9 @@
   --saved: #1a7f37; /* darker green so it stays readable on the light background */
   color-scheme: light dark;
 }
+/* Dark: the system setting, unless the user picked a theme in Settings (then data-theme decides). */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #17171a;
     --fg: #f0f0f3;
     --muted: #a5a5b0;
@@ -19,6 +20,17 @@
     --saved: #86efac; /* light green */
   }
 }
+:root[data-theme="dark"] {
+  --bg: #17171a;
+  --fg: #f0f0f3;
+  --muted: #a5a5b0;
+  --card: #222227;
+  --border: #3a3a42;
+  --accent: #ff5a73;
+  --saved: #86efac;
+  color-scheme: dark;
+}
+:root[data-theme="light"] { color-scheme: light; }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--fg); line-height: 1.5; }
 a { color: var(--accent); }
@@ -31,7 +43,6 @@ a { color: var(--accent); }
 .topbar nav a { padding: 0.35rem 1rem; border-radius: 999px; color: inherit; text-decoration: none; }
 .topbar nav a:hover { background: var(--bg); }
 .topbar nav a[aria-current="page"] { background: var(--accent); color: var(--card); font-weight: 600; }
-.logout { justify-self: end; display: flex; gap: 0.5rem; align-items: center; }
 label { display: block; margin-bottom: 0.75rem; }
 input { display: block; width: 100%; max-width: 28rem; padding: 0.5rem; font: inherit; border: 1px solid var(--border);
   border-radius: 4px; background: var(--card); color: inherit; }
@@ -151,3 +162,20 @@ hr { margin: 0 0 2rem; border: 0; border-top: 1px solid var(--border); }
 /* Back-to-top button, fixed in the corner of every page. */
 .scroll-top { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 5; display: grid; place-items: center; width: 2.75rem; height: 2.75rem;
   padding: 0; border-radius: 50%; background: var(--accent); border-color: var(--accent); color: var(--card); box-shadow: 0 2px 8px rgb(0 0 0 / 0.25); }
+
+/* Profile button and its menu in the top bar. */
+.profile { position: relative; justify-self: end; }
+.profile-button { display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.75rem 0.25rem 0.3rem; border-radius: 999px; }
+.avatar { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: var(--accent); color: var(--card); font-weight: 700; }
+.profile-menu { position: absolute; right: 0; top: calc(100% + 0.4rem); z-index: 20; display: flex; flex-direction: column; min-width: 11rem; padding: 0.3rem;
+  background: var(--card); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 4px 16px rgb(0 0 0 / 0.2); }
+.profile-menu a, .profile-menu button { display: block; width: 100%; padding: 0.5rem 0.75rem; border: 0; border-radius: 6px; background: none;
+  color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.profile-menu a:hover, .profile-menu button:hover { background: var(--bg); }
+
+/* Settings and Account popups: same box as the bookmark detail, one column. */
+.panel { grid-template-columns: 1fr; grid-template-rows: auto; align-content: start; min-height: min(40.5rem, 100%); padding-bottom: 2rem; }
+.panel > h2 { margin: 0; }
+.panel h3 { margin: 0 0 0.5rem; }
+.panel-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 2rem; }
+.panel select { padding: 0.5rem 1rem; font: inherit; min-width: 12rem; border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: inherit; }

@@ -4,6 +4,7 @@ import type { ShouldRevalidateFunctionArgs } from "react-router";
 import { api, ApiError, type AlbumInfo } from "../api";
 import { BookmarkButton } from "../components/BookmarkButton";
 import { Cover } from "../components/Cover";
+import { useT } from "../i18n";
 import type { Route } from "./+types/album";
 
 export async function clientLoader({ request }: Route.ClientLoaderArgs) {
@@ -25,6 +26,7 @@ export function shouldRevalidate({ formMethod, defaultShouldRevalidate }: Should
 const minutes = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
 export default function AlbumPage() {
+  const t = useT();
   const { info, error } = useLoaderData<typeof clientLoader>();
   if (!info) return <p role="alert">{error}</p>;
   return (
@@ -33,7 +35,7 @@ export default function AlbumPage() {
       <p>{info.artist}</p>
       <Cover url={info.cover_url} album={info.name} artist={info.artist} />
       <BookmarkButton album={info} bookmarkId={info.bookmark_id} />
-      <h2>Tracks</h2>
+      <h2>{t("Tracks")}</h2>
       {/* Names come from MusicBrainz, which anyone can edit: render as text, never as HTML. */}
       {info.tracks.length > 0 ? (
         <ol>
@@ -45,7 +47,7 @@ export default function AlbumPage() {
           ))}
         </ol>
       ) : (
-        <p>No track list available for this album.</p>
+        <p>{t("No track list available for this album.")}</p>
       )}
     </article>
   );

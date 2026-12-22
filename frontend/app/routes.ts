@@ -10,5 +10,6 @@ export default [
     route("diary", "routes/diary.tsx"),
   ]),
   route("logout", "routes/logout.tsx"), // resource route: only an action
+  route("account", "routes/account.tsx"), // resource route: only an action, no UI
   route("bookmark", "routes/bookmark.tsx"), // resource route: only an action, no UI
 ] satisfies RouteConfig;

@@ -7,9 +7,22 @@ Tag = Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, min
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 
 
+Username = Annotated[str, Field(min_length=3, max_length=32, pattern=r"^[A-Za-z0-9_.-]+$")]
+NewPassword = Annotated[str, Field(min_length=12, max_length=256)]
+
+
 class SignupIn(BaseModel):
-    username: str = Field(min_length=3, max_length=32, pattern=r"^[A-Za-z0-9_.-]+$")
-    password: str = Field(min_length=12, max_length=256)
+    username: Username
+    password: NewPassword
+
+
+class UsernameIn(BaseModel):
+    username: Username
+
+
+class PasswordChangeIn(BaseModel):
+    current_password: str = Field(max_length=256)
+    new_password: NewPassword
 
 
 class LoginIn(BaseModel):
