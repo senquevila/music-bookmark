@@ -1,0 +1,13 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ruff
+        name: ruff
+        entry: bash -c 'cd backend && uv run ruff check --fix "${@#backend/}"' --
+        language: system
+        files: ^backend/.*\.py$
+      - id: biome
+        name: biome lint
+        entry: bash -c 'cd frontend && pnpm exec biome lint --no-errors-on-unmatched "${@#frontend/}"' --
+        language: system
+        files: ^frontend/(app|test)/.*\.tsx?$
