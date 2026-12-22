@@ -3,6 +3,7 @@ name = "music-bookmark-backend"
 version = "0.1.0"
 requires-python = ">=3.13"
 dependencies = [
+    "alembic>=1.20.1",
     "argon2-cffi>=25.1.0",
     "fastapi[standard]>=0.165.2",
     "httpx>=0.29.0",

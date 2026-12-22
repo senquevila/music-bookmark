@@ -59,6 +59,19 @@ Then sign up and search. Use another port if you like, but match `BACKEND_URL` i
 Deezer answers quickly. When the app falls back to MusicBrainz it allows about one request per second, so the app
 queues its requests: search takes a second or two, and opening an album takes a few seconds (two requests).
 
+## Database migrations
+
+The schema is managed with [Alembic](https://alembic.sqlalchemy.org) (`backend/migrations/`). The backend applies
+pending migrations on every start, so there is nothing to run by hand. After changing `backend/app/models.py`:
+
+```sh
+cd backend
+uv run alembic revision --autogenerate -m "describe the change"   # then read the new file in migrations/versions/
+uv run alembic upgrade head                                       # optional: the app does this on start
+```
+
+A test fails if the models and the migrations drift apart.
+
 ## Tests
 
 ```sh

@@ -4,20 +4,14 @@ from pathlib import Path
 import httpx
 from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
-from sqlalchemy import inspect, text
 from sqlalchemy.orm import sessionmaker
 
 from app import deezer, musicbrainz, security
 from app.config import Settings
-from app.db import make_engine
+from app.db import make_engine, upgrade
 from app.errors import ApiError, register_error_handlers
-from app.models import Base
 from app.routes import albums, auth, bookmarks
 
-NEW_COLUMNS = {  # added after the tables were first created
-    "bookmarks": {"song_name": "VARCHAR", "release_date": "VARCHAR", "vote": "INTEGER NOT NULL DEFAULT 0"},
-    "log_entries": {"tags": "JSON NOT NULL DEFAULT '[]'", "liked": "BOOLEAN NOT NULL DEFAULT 0"},
-}
 DEFAULT_FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend" / "build" / "client"
 
 
@@ -33,14 +27,7 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        Base.metadata.create_all(engine)  # no migrations for the MVP (plan §1)
-        # ponytail: create_all never alters tables, so add late columns to older databases by hand.
-        with engine.begin() as conn:
-            for table, columns in NEW_COLUMNS.items():
-                have = {c["name"] for c in inspect(conn).get_columns(table)}
-                for column, ddl in columns.items():
-                    if column not in have:
-                        conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}"))
+        upgrade(engine)  # Alembic migrations, see migrations/
         app.state.musicbrainz = musicbrainz.MusicBrainz(  # one client for the app's life
             settings.musicbrainz_contact, musicbrainz_transport, musicbrainz_limiter
         )
