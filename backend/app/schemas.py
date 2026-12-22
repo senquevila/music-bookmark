@@ -48,12 +48,12 @@ class BookmarkOut(BaseModel):
     release_date: str | None
     cover_url: str | None
     mbid: str | None
-    vote: float
+    vote: int
     created_at: datetime
 
 
 class VoteIn(BaseModel):
-    vote: float = Field(ge=0, le=5, multiple_of=0.5)  # stars in half steps; 0 = unrated
+    vote: int = Field(ge=0, le=5)  # stars; 0 = unrated
 
 
 class LogIn(BaseModel):
@@ -61,7 +61,7 @@ class LogIn(BaseModel):
     review: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] | None = None
     tags: list[Tag] = Field(default=[], max_length=10)
     liked: bool = False
-    vote: float | None = Field(default=None, ge=0, le=5, multiple_of=0.5)  # stars given while logging; also becomes the bookmark's rating
+    vote: int | None = Field(default=None, ge=0, le=5)  # stars given while logging; also becomes the bookmark's rating
 
     @field_validator("tags")
     @classmethod
@@ -84,7 +84,7 @@ class DiaryOut(BaseModel):
     review: str | None
     tags: list[str]
     liked: bool
-    vote: float
+    vote: int
     bookmark: BookmarkOut
 
 

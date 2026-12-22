@@ -15,7 +15,7 @@ from app.models import Base
 from app.routes import albums, auth, bookmarks
 
 NEW_COLUMNS = {  # added after the tables were first created
-    "bookmarks": {"song_name": "VARCHAR", "release_date": "VARCHAR", "vote": "REAL NOT NULL DEFAULT 0"},
+    "bookmarks": {"song_name": "VARCHAR", "release_date": "VARCHAR", "vote": "INTEGER NOT NULL DEFAULT 0"},
     "log_entries": {"tags": "JSON NOT NULL DEFAULT '[]'", "liked": "BOOLEAN NOT NULL DEFAULT 0"},
 }
 DEFAULT_FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend" / "build" / "client"

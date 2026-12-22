@@ -61,8 +61,7 @@ class Bookmark(Base):
     mbid: Mapped[str | None]
     song_name: Mapped[str | None]  # set for song bookmarks; album_name is then the song's album
     release_date: Mapped[str | None]  # the album's date, "1979-11-30" or "1979"
-    # ponytail: older SQLite files keep an INTEGER column; its affinity stores 3.5 as REAL anyway, so no migration.
-    vote: Mapped[float] = mapped_column(default=0, server_default="0")  # stars in half steps, 0 (unrated) to 5
+    vote: Mapped[int] = mapped_column(default=0, server_default="0")  # stars, 0 (unrated) to 5
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
 
 
@@ -78,7 +77,7 @@ class LogEntry(Base):
     review: Mapped[str | None]
     tags: Mapped[list[str]] = mapped_column(JSON, default=list)
     liked: Mapped[bool] = mapped_column(default=False)
-    vote: Mapped[float] = mapped_column(default=0)  # the bookmark's stars when it was logged
+    vote: Mapped[int] = mapped_column(default=0)  # the bookmark's stars when it was logged
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
 
     bookmark: Mapped[Bookmark] = relationship()

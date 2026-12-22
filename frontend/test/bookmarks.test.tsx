@@ -59,11 +59,10 @@ describe("star rating", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Rate The Wall 3 of 5" }));
     expect(await screen.findByRole("button", { name: "Rate The Wall 3 of 5" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Rate The Wall 4 of 5" })).toHaveAttribute("aria-pressed", "false");
-    await userEvent.click(screen.getByRole("button", { name: "Rate The Wall 3.5 of 5" })); // half stars
     expect(posted).toBeUndefined(); // nothing saved until Log
     await userEvent.click(screen.getByRole("button", { name: "Log" }));
     await screen.findByRole("link", { name: "View diary" });
-    expect(posted).toMatchObject({ vote: 3.5 });
+    expect(posted).toMatchObject({ vote: 3 });
   });
 });
 

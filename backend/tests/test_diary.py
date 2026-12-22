@@ -55,10 +55,9 @@ def test_edit_updates_the_entry_and_the_bookmark_rating(app):
     assert mine.get("/api/bookmarks").json()[0]["vote"] == 3
 
 
-def test_half_stars_are_kept_and_other_fractions_refused(app):
+def test_only_whole_stars_are_accepted(app):
     client = signed_up(app)
     bookmark = add(client).json()
     today = date.today().isoformat()
-    assert client.post(f"/api/bookmarks/{bookmark['id']}/log", json={"logged_on": today, "vote": 3.5}).json()["vote"] == 3.5
-    assert client.get("/api/bookmarks").json()[0]["vote"] == 3.5
-    assert client.post(f"/api/bookmarks/{bookmark['id']}/log", json={"logged_on": today, "vote": 3.3}).status_code == 422
+    assert client.post(f"/api/bookmarks/{bookmark['id']}/log", json={"logged_on": today, "vote": 3.5}).status_code == 422
+    assert client.post(f"/api/bookmarks/{bookmark['id']}/log", json={"logged_on": today, "vote": 6}).status_code == 422

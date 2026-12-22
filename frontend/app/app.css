@@ -70,8 +70,8 @@ summary h2 { display: inline; }
 .star-row { position: relative; display: inline-block; white-space: nowrap; color: var(--border); line-height: 1; }
 .star-row > span { position: absolute; inset: 0 auto 0 0; overflow: hidden; color: gold; }
 .stars { position: relative; font-size: 1.8rem; }
-.halves { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(10, 1fr); }
-.halves button { padding: 0; border: 0; background: none; }
+.star-buttons { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(5, 1fr); }
+.star-buttons button { padding: 0; border: 0; background: none; }
 .stars button:focus-visible { outline: 2px solid var(--accent); }
 /* Magnifier inside the search box: a hint that Enter runs the search. */
 input[type="search"] { padding-left: 2.2rem; background: var(--card) no-repeat 0.7rem center / 1rem

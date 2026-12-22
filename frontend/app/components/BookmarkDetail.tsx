@@ -64,13 +64,12 @@ export const logJson = (form: FormData) => ({
   tags: String(form.get("tags") ?? "").split(",").map((t) => t.trim()).filter(Boolean),
 });
 
-/** Five stars filled to `value` (half steps): a gold row clipped over a grey one. */
+/** Five stars, the first `value` gold: a gold row clipped over a grey one. */
 export const Stars = ({ value }: { value: number }) => (
   <span className="star-row" role="img" aria-label={`${value} of 5 stars`}>
     ★★★★★<span style={{ width: `${value * 20}%` }}>★★★★★</span>
   </span>
 );
-const HALVES = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
 
 export const year = (date: string | null) => (date ? ` (${date.slice(0, 4)})` : "");
 
@@ -121,11 +120,11 @@ export function BookmarkDetail({ b, entry, onClose }: { b: Bookmark; entry?: Dia
           </div>
           <div className="rate" onMouseLeave={() => setHover(0)}>
             <input type="hidden" name="vote" value={vote} form="log" />
-              <span className="hint">{WORDS[Math.ceil(hover || vote) - 1] ?? "Rate this"}</span>
+              <span className="hint">{WORDS[(hover || vote) - 1] ?? "Rate this"}</span>
               <div className="stars">
                 <Stars value={hover || vote} />
-                <div className="halves">
-                {HALVES.map((n) => ( // ten invisible half-star buttons over the row
+                <div className="star-buttons">
+                {[1, 2, 3, 4, 5].map((n) => ( // one invisible button over each star
                   <button
                     key={n}
                     type="button"
