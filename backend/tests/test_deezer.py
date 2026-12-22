@@ -48,3 +48,12 @@ def test_empty_deezer_result_falls_back_to_musicbrainz(app, fake_deezer, fake_mu
     fake_musicbrainz.reply({"release-groups": []})
     assert signed_up(app).get("/api/albums/search", params={"q": "zzz"}).json() == []
     assert fake_musicbrainz.requests
+
+
+def test_artist_filter_narrows_album_and_song_queries(app, fake_deezer):
+    fake_deezer.reply_with(route)
+    client = signed_up(app)
+    client.get("/api/albums/search", params={"q": "wall", "artist": "pink floyd"})
+    client.get("/api/albums/search", params={"q": "numb", "by": "song", "artist": 'pink "floyd"'})
+    queries = {r.url.path: r.url.params["q"] for r in fake_deezer.requests if r.url.path.startswith("/search")}
+    assert queries == {"/search/album": 'album:"wall" artist:"pink floyd"', "/search/track": 'track:"numb" artist:"pink  floyd "'}

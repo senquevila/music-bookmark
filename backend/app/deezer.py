@@ -23,6 +23,10 @@ def _date(album: dict) -> str:
     return "" if date.startswith("0000") else date
 
 
+def _field(name: str, value: str) -> str:
+    return f'{name}:"{value.replace(chr(34), " ")}"'  # Deezer has no escape for quotes
+
+
 class Deezer:
     """Same two calls as MusicBrainz, returning the same dataclasses. No key, no login."""
 
@@ -56,8 +60,10 @@ class Deezer:
             if isinstance(reply, dict):
                 album.update(release_date=reply.get("release_date"), fans=reply.get("fans"), record_type=reply.get("record_type"))
 
-    async def search_albums(self, query: str, by: str = "album", sort: str = "date") -> list[AlbumResult]:
+    async def search_albums(self, query: str, by: str = "album", sort: str = "date", artist: str = "") -> list[AlbumResult]:
         try:
+            if artist and by != "artist":  # narrow album/song hits to one artist
+                query = f'{_field("track" if by == "song" else "album", query)} {_field("artist", artist)}'
             if by == "song":
                 found: dict[tuple[str, int], dict] = {}
                 for t in (await self._get("search/track", q=query, limit=SEARCH_LIMIT))["data"]:

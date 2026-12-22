@@ -182,14 +182,15 @@ class MusicBrainz:
             logger.warning("ListenBrainz popularity lookup failed")
             return {}
 
-    async def search_albums(self, query: str, by: str = "album", sort: str = "date") -> list[AlbumResult]:
+    async def search_albums(self, query: str, by: str = "album", sort: str = "date", artist: str = "") -> list[AlbumResult]:
         text = escape_query(query)
+        only = f" AND artist:({escape_query(artist)})" if artist and by != "artist" else ""
         if by == "song":
-            data = await self._get("recording", query=f"recording:({text})", limit=SEARCH_LIMIT)
+            data = await self._get("recording", query=f"recording:({text}){only}", limit=SEARCH_LIMIT)
         else:
             prefix = "artist:" if by == "artist" else ""
             data = await self._get(
-                "release-group", query=f"{prefix}({text}) AND primarytype:album", limit=SEARCH_LIMIT
+                "release-group", query=f"{prefix}({text}){only} AND primarytype:album", limit=SEARCH_LIMIT
             )
         try:
             groups = _songs(data) if by == "song" else data.get("release-groups", [])

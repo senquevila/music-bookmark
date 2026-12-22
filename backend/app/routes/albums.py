@@ -23,13 +23,14 @@ async def search(
     q: Annotated[SearchText, Query()],
     by: Literal["album", "artist", "song"] = "album",
     sort: Literal["date", "newest", "popular"] = "date",
+    artist: Annotated[SearchText | None, Query()] = None,
 ):
     # Deezer first; MusicBrainz when it finds nothing or is down.
     try:
-        found = await request.app.state.deezer.search_albums(q, by, sort)
+        found = await request.app.state.deezer.search_albums(q, by, sort, artist or "")
     except DeezerUnavailable:
         found = []
-    return found or await request.app.state.musicbrainz.search_albums(q, by, sort)
+    return found or await request.app.state.musicbrainz.search_albums(q, by, sort, artist or "")
 
 
 # Declared after /search so "search" isn't taken for an id. A Deezer id is digits; a MusicBrainz one a UUID.

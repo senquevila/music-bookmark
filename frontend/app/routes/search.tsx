@@ -53,7 +53,7 @@ export default function Search() {
         <div style={{ display: "flex", gap: "0.5rem", alignItems: "end", flexWrap: "wrap", marginBottom: "0.75rem" }}>
           <label style={{ margin: 0 }}>
             Search by
-            <select name="by" value={pickedBy} onChange={(e) => setPickedBy(e.target.value as typeof by)} style={{ display: "block", padding: "0.5rem", font: "inherit" }}>
+            <select name="by" value={pickedBy} onChange={(e) => setPickedBy(e.target.value as typeof by)} style={{ display: "block", padding: "0.5rem", font: "inherit", minWidth: "12rem" }}>
               <option value="album">Album</option>
               <option value="artist">Artist or group</option>
               <option value="song">Song</option>
@@ -61,7 +61,7 @@ export default function Search() {
           </label>
           <label style={{ margin: 0 }}>
             Sort by
-            <select name="sort" value={canPopular || pickedSort !== "popular" ? pickedSort : "date"} onChange={(e) => setPickedSort(e.target.value as typeof sort)} style={{ display: "block", padding: "0.5rem", font: "inherit" }}>
+            <select name="sort" value={canPopular || pickedSort !== "popular" ? pickedSort : "date"} onChange={(e) => setPickedSort(e.target.value as typeof sort)} style={{ display: "block", padding: "0.5rem", font: "inherit", minWidth: "12rem" }}>
               {canPopular && <option value="popular">Most popular</option>}
               <option value="date">Oldest first</option>
               <option value="newest">Newest first</option>

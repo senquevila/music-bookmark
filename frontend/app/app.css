@@ -70,3 +70,8 @@ summary h2 { display: inline; }
 /* Magnifier inside the search box: a hint that Enter runs the search. */
 input[type="search"] { padding-left: 2.2rem; background: var(--card) no-repeat 0.7rem center / 1rem
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='7'/%3E%3Cpath d='m15 15 6 6'/%3E%3C/svg%3E"); }
+
+/* Pill-shaped search controls. */
+[role="search"] input, [role="search"] select { padding: 0.5rem 1rem !important; border: 1px solid var(--border); border-radius: 999px;
+  background-color: var(--card); color: inherit; }
+[role="search"] input[type="search"] { padding-left: 2.4rem !important; }
