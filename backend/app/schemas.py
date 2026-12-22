@@ -109,6 +109,7 @@ class AlbumResultOut(BaseModel):
     kind: str = "studio"
     release_date: str = ""
     song: str = ""
+    bookmark_id: int | None = None
 
 
 class TrackOut(BaseModel):
@@ -118,4 +119,3 @@ class TrackOut(BaseModel):
 
 class AlbumInfoOut(AlbumResultOut):
     tracks: list[TrackOut]
-    bookmark_id: int | None

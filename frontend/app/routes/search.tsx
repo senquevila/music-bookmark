@@ -115,7 +115,7 @@ export default function Search() {
                       </Link>
                       {album.song && <span>{`${album.name}${year(album.release_date)}`}</span>}
                       <span>{album.artist}</span>
-                      <BookmarkButton album={album} />
+                      <BookmarkButton album={album} bookmarkId={album.bookmark_id} />
                     </li>
                   ))}
                 </ul>

@@ -22,6 +22,7 @@ def test_search_returns_results(app, fake_musicbrainz):
         "kind": "studio",
         "release_date": "",
         "song": "",
+        "bookmark_id": None,
     }
 
 

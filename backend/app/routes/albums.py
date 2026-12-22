@@ -24,13 +24,22 @@ async def search(
     by: Literal["album", "artist", "song"] = "album",
     sort: Literal["date", "newest", "popular"] = "date",
     artist: Annotated[SearchText | None, Query()] = None,
+    user: User = Depends(security.current_user),
+    db: DbSession = Depends(get_db),
 ):
     # Deezer first; MusicBrainz when it finds nothing or is down.
     try:
         found = await request.app.state.deezer.search_albums(q, by, sort, artist or "")
     except DeezerUnavailable:
         found = []
-    return found or await request.app.state.musicbrainz.search_albums(q, by, sort, artist or "")
+    results = found or await request.app.state.musicbrainz.search_albums(q, by, sort, artist or "")
+    out = []
+    for r in results:
+        item = AlbumResultOut.model_validate(r, from_attributes=True)
+        bookmark = find_bookmark(db, user.id, item.artist, item.name, item.song or None)
+        item.bookmark_id = bookmark.id if bookmark else None
+        out.append(item)
+    return out
 
 
 # Declared after /search so "search" isn't taken for an id. A Deezer id is digits; a MusicBrainz one a UUID.

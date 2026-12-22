@@ -13,10 +13,9 @@ export class ApiError extends Error {
 }
 
 export type Me = { username: string };
-export type Album = { name: string; artist: string; cover_url: string; mbid: string; kind?: string; release_date?: string; song?: string };
+export type Album = { name: string; artist: string; cover_url: string; mbid: string; kind?: string; release_date?: string; song?: string; bookmark_id?: number | null };
 export type AlbumInfo = Album & {
   tracks: { name: string; duration: number | null }[];
-  bookmark_id: number | null;
 };
 export type Bookmark = {
   id: number;
