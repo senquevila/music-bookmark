@@ -18,6 +18,7 @@ export default function AppLayout() {
           </NavLink>
           <NavLink to="/bookmarks">Bookmarks</NavLink>
         </nav>
+        <img src="/favicon.svg" alt="" width="48" height="48" />
         <Form method="post" action="/logout" className="logout">
           <span>{me.username}</span>
           <button type="submit">Log out</button>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>
+    .tile { fill: #b3102a; }
+    .note { fill: #fff; }
+    @media (prefers-color-scheme: dark) { .tile { fill: #ff5a73; } .note { fill: #222227; } }
+  </style>
+  <rect class="tile" width="32" height="32" rx="8"/>
+  <g class="note">
+    <path d="M8 17h9v11l-4.5-4L8 28z"/>
+    <path d="M14.8 6h2.2v11h-2.2z"/>
+    <path d="M17 6l7 2.4v3L17 9z"/>
+    <path d="M17 10.4l7 2.4v3L17 13.4z"/>
+  </g>
+</svg>

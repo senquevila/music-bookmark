@@ -77,7 +77,7 @@ export default function Search() {
             </label>
             {pickedBy !== "artist" && (
               <label style={{ margin: "0.4rem 0 0", display: "flex", gap: "0.3rem", alignItems: "center", fontSize: "0.85rem" }}>
-                <input type="checkbox" checked={useArtist} onChange={(e) => setUseArtist(e.target.checked)} style={{ width: "0.9rem", height: "0.9rem", padding: 0 }} />
+                <input type="checkbox" checked={useArtist} onChange={(e) => { setUseArtist(e.target.checked); if (!e.target.checked) setArtistText(""); }} style={{ width: "0.9rem", height: "0.9rem", padding: 0 }} />
                 Filter by artist
               </label>
             )}
