@@ -216,4 +216,4 @@ async def test_unknown_album_is_not_found(mb, fake_musicbrainz):
 async def test_artist_filter_is_added_to_the_query(mb, fake_musicbrainz):
     fake_musicbrainz.reply(SEARCH_PAYLOAD)
     await mb.search_albums("wall", "album", "date", "Pink Floyd")
-    assert fake_musicbrainz.requests[0].url.params["query"] == r"(wall) AND artist:(Pink\ Floyd) AND primarytype:album"
+    assert fake_musicbrainz.requests[0].url.params["query"] == r"(wall) AND artist:(Pink Floyd) AND primarytype:album"

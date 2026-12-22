@@ -22,13 +22,14 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
   // Popularity isn't available for album search, so it falls back to date there.
   const wanted = params.get("sort");
   const sort = wanted === "newest" ? "newest" : wanted === "date" || by === "album" ? "date" : "popular";
-  if (!q) return { q, by, sort, results: null, error: null };
+  const artist = by === "artist" ? "" : (params.get("artist") ?? "").trim();
+  if (!q) return { q, by, sort, artist, results: null, error: null };
   try {
-    const results = await api<Album[]>(`/albums/search?q=${encodeURIComponent(q)}&by=${by}&sort=${sort}`);
-    return { q, by, sort, results, error: null };
+    const results = await api<Album[]>(`/albums/search?q=${encodeURIComponent(q)}&by=${by}&sort=${sort}${artist ? `&artist=${encodeURIComponent(artist)}` : ""}`);
+    return { q, by, sort, artist, results, error: null };
   } catch (error) {
     // A MusicBrainz hiccup shouldn't break the page (AC2.5); redirects and others still propagate.
-    if (error instanceof ApiError) return { q, by, sort, results: null, error: error.message };
+    if (error instanceof ApiError) return { q, by, sort, artist, results: null, error: error.message };
     throw error;
   }
 }
@@ -40,8 +41,10 @@ export function shouldRevalidate({ formMethod, defaultShouldRevalidate }: Should
 }
 
 export default function Search() {
-  const { q, by, sort, results, error } = useLoaderData<typeof clientLoader>();
+  const { q, by, sort, artist, results, error } = useLoaderData<typeof clientLoader>();
   const [text, setText] = useState(q);
+  const [artistText, setArtistText] = useState(artist);
+  const [useArtist, setUseArtist] = useState(artist !== "");
   const [pickedBy, setPickedBy] = useState(by);
   const [pickedSort, setPickedSort] = useState(sort);
   const canPopular = pickedBy !== "album";
@@ -50,7 +53,7 @@ export default function Search() {
     <>
       <h1>Search albums</h1>
       <Form method="get" role="search" onSubmit={(e) => !text.trim() && e.preventDefault()}>
-        <div style={{ display: "flex", gap: "0.5rem", alignItems: "end", flexWrap: "wrap", marginBottom: "0.75rem" }}>
+        <div style={{ display: "flex", gap: "0.5rem", alignItems: "start", flexWrap: "wrap", marginBottom: "0.75rem" }}>
           <label style={{ margin: 0 }}>
             Search by
             <select name="by" value={pickedBy} onChange={(e) => setPickedBy(e.target.value as typeof by)} style={{ display: "block", padding: "0.5rem", font: "inherit", minWidth: "12rem" }}>
@@ -67,12 +70,28 @@ export default function Search() {
               <option value="newest">Newest first</option>
             </select>
           </label>
-          <label style={{ margin: 0, flex: 1, minWidth: "12rem" }}>
-            Search for
-            <input name="q" type="search" style={{ maxWidth: "none" }} value={text} onChange={(e) => setText(e.target.value)} />
-          </label>
+          <div style={{ flex: 1, minWidth: "12rem" }}>
+            <label style={{ margin: 0 }}>
+              Search for
+              <input name="q" type="search" style={{ maxWidth: "none" }} value={text} onChange={(e) => setText(e.target.value)} />
+            </label>
+            {pickedBy !== "artist" && (
+              <label style={{ margin: "0.4rem 0 0", display: "flex", gap: "0.3rem", alignItems: "center", fontSize: "0.85rem" }}>
+                <input type="checkbox" checked={useArtist} onChange={(e) => setUseArtist(e.target.checked)} style={{ width: "0.9rem", height: "0.9rem", padding: 0 }} />
+                Filter by artist
+              </label>
+            )}
+          </div>
+          {pickedBy !== "artist" && useArtist && (
+            <label style={{ margin: 0, minWidth: "10rem" }}>
+              Artist
+              <input name="artist" value={artistText} onChange={(e) => setArtistText(e.target.value)} />
+            </label>
+          )}
         </div>
+        <button type="submit" hidden /> {/* two text fields: Enter only submits if a submit button exists */}
       </Form>
+      <hr />
       <div aria-live="polite">
         {searching && <div className="spinner" role="status" aria-label="Searching" />}
         {!searching && error && <p role="alert">{error}</p>}
