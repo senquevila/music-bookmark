@@ -75,7 +75,7 @@ export default function Search() {
           <div style={{ flex: 1, minWidth: "12rem" }}>
             <label style={{ margin: 0 }}>
               {t("Search for")}
-              <input name="q" type="search" style={{ maxWidth: "none" }} value={text} onChange={(e) => setText(e.target.value)} />
+              <input name="q" type="search" style={{ maxWidth: "none" }} value={text} onFocus={() => setText("")} onChange={(e) => setText(e.target.value)} />
             </label>
             {pickedBy !== "artist" && (
               <label style={{ margin: "0.4rem 0 0", display: "flex", gap: "0.3rem", alignItems: "center", fontSize: "0.85rem" }}>
@@ -87,7 +87,7 @@ export default function Search() {
           {pickedBy !== "artist" && useArtist && (
             <label style={{ margin: 0, minWidth: "10rem" }}>
               {t("Artist")}
-              <input name="artist" value={artistText} onChange={(e) => setArtistText(e.target.value)} />
+              <input name="artist" value={artistText} onFocus={() => setArtistText("")} onChange={(e) => setArtistText(e.target.value)} />
             </label>
           )}
         </div>
