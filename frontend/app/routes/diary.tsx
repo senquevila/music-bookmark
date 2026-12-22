@@ -1,13 +1,13 @@
-import type { CSSProperties } from "react";
+import { type CSSProperties, useState } from "react";
 import { Form, Link, useLoaderData } from "react-router";
 
 import { api, type DiaryEntry } from "../api";
-import { chipHue } from "../components/BookmarkDetail";
+import { BookmarkDetail, chipHue, HEART, logJson, Stars } from "../components/BookmarkDetail";
 import { Cover } from "../components/Cover";
 import type { Route } from "./+types/diary";
 
-const stars = (n: number) => "★".repeat(n) + "☆".repeat(5 - n);
-const month = (day: string) => new Date(`${day}T00:00`).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+const monthKey = (day: string) => day.slice(0, 7); // "2026-12"
+const date = (day: string) => new Date(`${day}T00:00`);
 
 export async function clientLoader() {
   return api<DiaryEntry[]>("/diary");
@@ -15,8 +15,67 @@ export async function clientLoader() {
 
 export async function clientAction({ request }: Route.ClientActionArgs) {
   const form = await request.formData();
-  await api(`/diary/${form.get("id")}`, { method: "DELETE" });
+  const id = form.get("id");
+  if (form.has("logged_on")) {
+    await api(`/diary/${id}`, { method: "PUT", json: logJson(form) });
+    return { logged: true };
+  }
+  await api(`/diary/${id}`, { method: "DELETE" });
   return null;
+}
+
+function Row({ e, firstOfMonth }: { e: DiaryEntry; firstOfMonth: boolean }) {
+  const [editing, setEditing] = useState(false);
+  const b = e.bookmark;
+  const name = b.song_name || b.album_name;
+  const day = date(e.logged_on);
+  return (
+    <tr>
+      <td>
+        {firstOfMonth && (
+          <span className="cal">
+            <b>{day.toLocaleDateString(undefined, { month: "short" })}</b>
+            {day.getFullYear()}
+          </span>
+        )}
+      </td>
+      <td className="day">
+        <time dateTime={e.logged_on}>{day.getDate()}</time>
+      </td>
+      <td>
+        <div className="diary-item">
+          <Cover url={b.cover_url} album={b.album_name} artist={b.artist_name} />
+          <div>
+            <strong>{name}</strong>
+            <span className="hint">{b.song_name ? `${b.artist_name} · ${b.album_name}` : b.artist_name}</span>
+            {e.tags.length > 0 && (
+              <ul className="tags">{e.tags.map((t) => <li key={t} className="chip" style={{ "--hue": chipHue(t) } as CSSProperties}>{t}</li>)}</ul>
+            )}
+          </div>
+        </div>
+      </td>
+      <td className="hint">{b.release_date?.slice(0, 4)}</td>
+      <td>
+        <Stars value={e.vote} />
+      </td>
+      <td>
+        <svg className={e.liked ? "liked" : "unliked"} viewBox="0 0 24 24" width="18" height="18" role="img" aria-label={e.liked ? "Liked" : "Not liked"}><path d={HEART} /></svg>
+      </td>
+      <td>{e.review && <span className="has-review" title={e.review} aria-label={`Review: ${e.review}`}>≡</span>}</td>
+      <td className="diary-actions">
+        <button type="button" aria-label={`Edit ${name} entry`} title="Edit" onClick={() => setEditing(true)}>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M3 17.3V21h3.7L17.8 9.9l-3.7-3.7zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.7 3.7z" /></svg>
+        </button>
+        <Form method="post">
+          <input type="hidden" name="id" value={e.id} />
+          <button type="submit" aria-label={`Remove ${name} from the diary`} title="Remove">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </Form>
+        {editing && <BookmarkDetail b={b} entry={e} onClose={() => setEditing(false)} />}
+      </td>
+    </tr>
+  );
 }
 
 export default function Diary() {
@@ -31,42 +90,23 @@ export default function Diary() {
       </>
     );
   }
-  const months = [...new Set(entries.map((e) => month(e.logged_on)))]; // entries arrive newest first
   return (
     <>
       <h1>Diary</h1>
-      {months.map((m) => (
-        <section key={m}>
-          <h2>{m}</h2>
-          <ul className="diary">
-            {entries
-              .filter((e) => month(e.logged_on) === m)
-              .map((e) => {
-                const name = e.bookmark.song_name || e.bookmark.album_name;
-                return (
-                  <li key={e.id}>
-                    <time dateTime={e.logged_on}>{e.logged_on.slice(8)}</time>
-                    <Cover url={e.bookmark.cover_url} album={e.bookmark.album_name} artist={e.bookmark.artist_name} />
-                    <div>
-                      <strong>{name}</strong>{e.liked && <span className="liked" aria-label="Liked"> ♥</span>} <span className="hint">{e.bookmark.artist_name}</span>
-                      <div aria-label={`${e.vote} of 5 stars`}>{stars(e.vote)}</div>
-                      {e.review && <p>{e.review}</p>}
-                      {e.tags.length > 0 && (
-                        <ul className="tags">{e.tags.map((t) => <li key={t} className="chip" style={{ "--hue": chipHue(t) } as CSSProperties}>{t}</li>)}</ul>
-                      )}
-                    </div>
-                    <Form method="post">
-                      <input type="hidden" name="id" value={e.id} />
-                      <button type="submit" aria-label={`Remove ${name} from the diary`}>
-                        Remove
-                      </button>
-                    </Form>
-                  </li>
-                );
-              })}
-          </ul>
-        </section>
-      ))}
+      <div className="diary-wrap">
+        <table className="diary">
+          <thead>
+            <tr>
+              <th>Month</th><th>Day</th><th>Album / Song</th><th>Released</th><th>Rating</th><th>Like</th><th>Review</th><th>Edit</th>
+            </tr>
+          </thead>
+          <tbody>
+            {entries.map((e, i) => ( // entries arrive newest first
+              <Row key={e.id} e={e} firstOfMonth={i === 0 || monthKey(entries[i - 1].logged_on) !== monthKey(e.logged_on)} />
+            ))}
+          </tbody>
+        </table>
+      </div>
     </>
   );
 }

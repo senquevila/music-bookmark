@@ -2,11 +2,10 @@ import { useState } from "react";
 import { Form, Link, useLoaderData } from "react-router";
 
 import { api, type Bookmark } from "../api";
-import { BookmarkDetail, year } from "../components/BookmarkDetail";
+import { BookmarkDetail, logJson, Stars, year } from "../components/BookmarkDetail";
 import { Cover } from "../components/Cover";
 import type { Route } from "./+types/bookmarks";
 
-const stars = (n: number) => "★".repeat(n) + "☆".repeat(5 - n);
 
 function Card({ b }: { b: Bookmark }) {
   const [open, setOpen] = useState(false); // clicking the card opens the detail popup
@@ -18,9 +17,7 @@ function Card({ b }: { b: Bookmark }) {
       <strong>{b.song_name || `${b.album_name}${year(b.release_date)}`}</strong>
       {b.song_name && <span>{`${b.album_name}${year(b.release_date)}`}</span>}
       <span>{b.artist_name}</span>
-      <button type="button" aria-label={`Rating: ${b.vote} of 5 stars`}>
-        {stars(b.vote)}
-      </button>
+      <Stars value={b.vote} />
       <time dateTime={b.created_at}>{new Date(b.created_at).toLocaleDateString()}</time>
       <Form method="post" onClick={(e) => e.stopPropagation()}>
         <input type="hidden" name="id" value={b.id} />
@@ -42,16 +39,10 @@ export async function clientAction({ request }: Route.ClientActionArgs) {
   const form = await request.formData();
   const id = form.get("id");
   if (form.has("logged_on")) {
-    await api(`/bookmarks/${id}/log`, { method: "POST", json: {
-      logged_on: form.get("logged_on"),
-      review: form.get("review") || null,
-      liked: form.has("liked"),
-      tags: String(form.get("tags") ?? "").split(",").map((t) => t.trim()).filter(Boolean),
-    } });
+    await api(`/bookmarks/${id}/log`, { method: "POST", json: logJson(form) });
     return { logged: true };
   }
-  if (form.has("vote")) await api(`/bookmarks/${id}/vote`, { method: "PUT", json: { vote: Number(form.get("vote")) } });
-  else await api(`/bookmarks/${id}`, { method: "DELETE" });
+  await api(`/bookmarks/${id}`, { method: "DELETE" });
   return null;
 }
 

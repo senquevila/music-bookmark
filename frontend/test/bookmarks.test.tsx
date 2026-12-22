@@ -42,23 +42,28 @@ describe("bookmarks page", () => {
 });
 
 describe("star rating", () => {
-  it("clicking a star saves that rating", async () => {
-    let vote = 0;
+  it("clicking a star picks the rating, Log saves it", async () => {
+    let posted: unknown;
     mockApi({
       "GET /api/me": me(),
-      "GET /api/bookmarks": () => ({ json: [{ ...item(1, "The Wall"), vote }] }),
-      "PUT /api/bookmarks/1/vote": ({ body }: { body: { vote: number } }) => {
-        vote = body.vote;
-        return { json: { ...item(1, "The Wall"), vote } };
+      "GET /api/bookmarks": { json: [item(1, "The Wall")] },
+      "POST /api/bookmarks/1/log": ({ body }: { body: unknown }) => {
+        posted = body;
+        return { status: 201, json: {} };
       },
     });
     renderApp("/bookmarks");
-    expect(await screen.findByRole("button", { name: "Rating: 0 of 5 stars" })).toBeInTheDocument();
+    expect(await screen.findByRole("img", { name: "0 of 5 stars" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Rate The Wall 3 of 5" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByText("The Wall", { selector: "strong" })); // click the card
     await userEvent.click(await screen.findByRole("button", { name: "Rate The Wall 3 of 5" }));
     expect(await screen.findByRole("button", { name: "Rate The Wall 3 of 5" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Rate The Wall 4 of 5" })).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(screen.getByRole("button", { name: "Rate The Wall 3.5 of 5" })); // half stars
+    expect(posted).toBeUndefined(); // nothing saved until Log
+    await userEvent.click(screen.getByRole("button", { name: "Log" }));
+    await screen.findByRole("link", { name: "View diary" });
+    expect(posted).toMatchObject({ vote: 3.5 });
   });
 });
 

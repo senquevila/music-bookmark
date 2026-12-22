@@ -1,7 +1,8 @@
 import { type CSSProperties, useEffect, useState } from "react";
-import { Form, Link, useFetcher } from "react-router";
+import { createPortal } from "react-dom";
+import { Link, useFetcher } from "react-router";
 
-import type { Bookmark } from "../api";
+import type { Bookmark, DiaryEntry } from "../api";
 import { Cover } from "./Cover";
 
 const today = () => new Date().toLocaleDateString("sv"); // "2026-12-21": local day, ISO shape
@@ -19,8 +20,8 @@ const CHIP_HUES = [10, 35, 60, 140, 200, 260, 320]; // Notion-ish pastel palette
 export const chipHue = (tag: string) => CHIP_HUES[[...tag].reduce((h, c) => h + c.charCodeAt(0), 0) % CHIP_HUES.length];
 
 /** Notion-style tag box: Enter or comma makes a chip, Backspace on empty removes the last. Posts as one comma list. */
-function TagInput({ name }: { name: string }) {
-  const [tags, setTags] = useState<string[]>([]);
+function TagInput({ name, initial = [] }: { name: string; initial?: string[] }) {
+  const [tags, setTags] = useState(initial);
   const [text, setText] = useState("");
   const add = () => {
     const t = text.trim().toLowerCase();
@@ -52,12 +53,32 @@ function TagInput({ name }: { name: string }) {
   );
 }
 
+export const HEART = "M12 21s-7.5-4.6-9.5-9.3C1 8 3.4 4.5 7 4.5c2.1 0 3.7 1.2 5 3 1.3-1.8 2.9-3 5-3 3.6 0 6 3.5 4.5 7.2C19.5 16.4 12 21 12 21z";
+
+/** JSON body for creating or editing a diary entry from the popup's log form. */
+export const logJson = (form: FormData) => ({
+  logged_on: form.get("logged_on"),
+  review: form.get("review") || null,
+  vote: Number(form.get("vote")),
+  liked: form.has("liked"),
+  tags: String(form.get("tags") ?? "").split(",").map((t) => t.trim()).filter(Boolean),
+});
+
+/** Five stars filled to `value` (half steps): a gold row clipped over a grey one. */
+export const Stars = ({ value }: { value: number }) => (
+  <span className="star-row" role="img" aria-label={`${value} of 5 stars`}>
+    ★★★★★<span style={{ width: `${value * 20}%` }}>★★★★★</span>
+  </span>
+);
+const HALVES = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
+
 export const year = (date: string | null) => (date ? ` (${date.slice(0, 4)})` : "");
 
-/** Popup with a bookmark's detail: rating and "search on" links. Escape, the backdrop and × close it. */
-export function BookmarkDetail({ b, onClose }: { b: Bookmark; onClose: () => void }) {
+/** Popup with a bookmark's detail and its log form; given an `entry` it edits that diary entry instead. Escape, the backdrop and × close it. */
+export function BookmarkDetail({ b, entry, onClose }: { b: Bookmark; entry?: DiaryEntry; onClose: () => void }) {
   const log = useFetcher<{ logged: boolean } | null>();
   const [hover, setHover] = useState(0); // star under the pointer, for the live preview
+  const [vote, setVote] = useState(entry?.vote ?? b.vote); // saved with the log, which also updates the bookmark
   const name = b.song_name || b.album_name;
   const query = encodeURIComponent(`${b.artist_name} ${name}`);
 
@@ -67,22 +88,27 @@ export function BookmarkDetail({ b, onClose }: { b: Bookmark; onClose: () => voi
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  return (
+  const saved = log.state === "idle" && log.data?.logged;
+  useEffect(() => {
+    if (entry && saved) onClose(); // an edit is done once saved; the diary reloads behind it
+  }, [entry, saved, onClose]);
+
+  return createPortal( // at the page root, so the card or table row it opens from can't restyle it
   <div className="modal" onClick={(e) => { e.stopPropagation(); onClose(); }}>
     <div className="modal-body" role="dialog" aria-modal="true" aria-label={name} onClick={(e) => e.stopPropagation()}>
       <Cover url={b.cover_url} album={b.album_name} artist={b.artist_name} />
       <div className="modal-main">
         <h2>{name} <small>{b.release_date?.slice(0, 4)}</small></h2>
         <span className="hint">{b.song_name ? `${b.artist_name} · ${b.album_name}` : b.artist_name}</span>
-        <log.Form method="post" action="/bookmarks" id="log" className="log">
-          <input type="hidden" name="id" value={b.id} />
+        <log.Form method="post" action={entry ? "/diary" : "/bookmarks"} id="log" className="log">
+          <input type="hidden" name="id" value={entry?.id ?? b.id} />
           <label>
-            Listened on <input type="date" name="logged_on" defaultValue={today()} max={today()} required aria-label="Date listened" />
+            Listened on <input type="date" name="logged_on" defaultValue={entry?.logged_on ?? today()} max={today()} required aria-label="Date listened" />
           </label>
-          <textarea name="review" maxLength={1000} placeholder="Add a review…" aria-label="Review" />
+          <textarea name="review" defaultValue={entry?.review ?? ""} maxLength={1000} placeholder="Add a review…" aria-label="Review" />
           <label>
             Tags <span className="hint">Enter to add</span>
-            <TagInput name="tags" />
+            <TagInput name="tags" initial={entry?.tags} />
           </label>
         </log.Form>
         <div className="modal-row">
@@ -93,49 +119,49 @@ export function BookmarkDetail({ b, onClose }: { b: Bookmark; onClose: () => voi
               </a>
             ))}
           </div>
-          <Form method="post">
-            <input type="hidden" name="id" value={b.id} />
-            <div className="rate" onMouseLeave={() => setHover(0)}>
-              <span className="hint">{WORDS[(hover || b.vote) - 1] ?? "Rate this"}</span>
+          <div className="rate" onMouseLeave={() => setHover(0)}>
+            <input type="hidden" name="vote" value={vote} form="log" />
+              <span className="hint">{WORDS[Math.ceil(hover || vote) - 1] ?? "Rate this"}</span>
               <div className="stars">
-                {[1, 2, 3, 4, 5].map((n) => (
+                <Stars value={hover || vote} />
+                <div className="halves">
+                {HALVES.map((n) => ( // ten invisible half-star buttons over the row
                   <button
                     key={n}
-                    name="vote"
-                    value={b.vote === n ? 0 : n} // clicking the current rating clears it
-                    aria-pressed={n <= b.vote}
+                    type="button"
+                    onClick={() => setVote(vote === n ? 0 : n)} // clicking the current rating clears it
+                    aria-pressed={n <= vote}
                     aria-label={`Rate ${name} ${n} of 5`}
                     onMouseEnter={() => setHover(n)}
                     onFocus={() => setHover(n)}
                     onBlur={() => setHover(0)}
-                  >
-                    {n <= (hover || b.vote) ? "★" : "☆"}
-                  </button>
+                  />
                 ))}
+                </div>
               </div>
             </div>
-          </Form>
           <label className="like">
             <span className="hint">Like</span>
-            <input type="checkbox" name="liked" form="log" aria-label="Like" />
-            <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.3C1 8 3.4 4.5 7 4.5c2.1 0 3.7 1.2 5 3 1.3-1.8 2.9-3 5-3 3.6 0 6 3.5 4.5 7.2C19.5 16.4 12 21 12 21z" /></svg>
+            <input type="checkbox" name="liked" form="log" defaultChecked={entry?.liked} aria-label="Like" />
+            <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d={HEART} /></svg>
           </label>
         </div>
       </div>
       <footer className="modal-footer">
-        {log.data?.logged && log.state === "idle" && (
+        {saved && !entry && (
           <span role="status">
             Logged ✓ <Link to="/diary">View diary</Link>
           </span>
         )}
         <button type="submit" form="log" disabled={log.state !== "idle"}>
-          Log
+          {entry ? "Save" : "Log"}
         </button>
       </footer>
       <button type="button" className="modal-close" autoFocus aria-label="Close" title="Close" onClick={() => onClose()}>
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
       </button>
     </div>
-  </div>
+  </div>,
+  document.body,
   );
 }

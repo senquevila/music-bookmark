@@ -102,6 +102,8 @@ def log_bookmark(
     bookmark = db.scalar(select(Bookmark).where(Bookmark.id == bookmark_id, Bookmark.user_id == user.id))
     if bookmark is None:
         raise ApiError(404, "bookmark_not_found", "Bookmark not found.")
+    if body.vote is not None:
+        bookmark.vote = body.vote
     entry = LogEntry(
         user_id=user.id, bookmark=bookmark, logged_on=body.logged_on, review=body.review or None, tags=body.tags, liked=body.liked,
         vote=bookmark.vote,
@@ -115,6 +117,20 @@ def log_bookmark(
 def list_diary(user: User = Depends(security.current_user), db: DbSession = Depends(get_db)):
     query = select(LogEntry).where(LogEntry.user_id == user.id)
     return db.scalars(query.order_by(LogEntry.logged_on.desc(), LogEntry.id.desc())).all()
+
+
+@diary.put("/{entry_id}", response_model=DiaryOut)
+def edit_entry(
+    entry_id: int, body: LogIn, user: User = Depends(security.current_user), db: DbSession = Depends(get_db)
+):
+    entry = db.scalar(select(LogEntry).where(LogEntry.id == entry_id, LogEntry.user_id == user.id))
+    if entry is None:
+        raise ApiError(404, "entry_not_found", "Diary entry not found.")
+    entry.logged_on, entry.review, entry.tags, entry.liked = body.logged_on, body.review or None, body.tags, body.liked
+    if body.vote is not None:
+        entry.vote = entry.bookmark.vote = body.vote
+    db.commit()
+    return entry
 
 
 @diary.delete("/{entry_id}", status_code=204)
