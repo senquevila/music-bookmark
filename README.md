@@ -50,6 +50,12 @@ cd backend  && uv run fastapi dev --port 8005   # http://localhost:8005
 cd frontend && pnpm dev                          # http://localhost:5173  ← open this one
 ```
 
+Or both in one terminal with `./dev.sh [backend_port]` (default 8005; Ctrl+C stops both). The frontend stays on
+http://localhost:5173 and proxies `/api` to whichever backend port you pick.
+
+To open the dev setup from another device on your tailnet: `tailscale serve --bg 5173`, then use the
+`https://<machine>.<tailnet>.ts.net` URL it prints. For the daily-use setup, serve the backend port instead.
+
 **Daily use** (one process, one port):
 
 ```sh
@@ -57,7 +63,7 @@ cd frontend && pnpm build
 cd ../backend && uv run fastapi run --port 8005    # http://localhost:8005
 ```
 
-Then sign up and search. Use another port if you like, but match `BACKEND_URL` in `frontend/vite.config.ts`.
+Then sign up and search. Use another backend port if you like; in development, start the frontend with the same `BACKEND_PORT` (`./dev.sh <port>` does this for you).
 
 Deezer answers quickly. When the app falls back to MusicBrainz it allows about one request per second, so the app
 queues its requests: search takes a second or two, and opening an album takes a few seconds (two requests).

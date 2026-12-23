@@ -179,3 +179,36 @@ hr { margin: 0 0 2rem; border: 0; border-top: 1px solid var(--border); }
 .panel h3 { margin: 0 0 0.5rem; }
 .panel-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 2rem; }
 .panel select { padding: 0.5rem 1rem; font: inherit; min-width: 12rem; border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: inherit; }
+
+/* Phones (and the installed PWA on a phone). Desktop is untouched: everything below only applies under 40rem. */
+@media (max-width: 40rem) {
+  .page { padding: 0.75rem; }
+  h1 { font-size: 1.5rem; margin: 0.25rem 0 0.75rem; }
+  /* Top bar: nav + avatar only; the logo and username don't fit. */
+  .topbar { grid-template-columns: 1fr auto; padding: 0.4rem 0.5rem; }
+  .topbar > img, .profile-name { display: none; }
+  .topbar nav { gap: 0.15rem; }
+  .topbar nav a { padding: 0.35rem 0.7rem; }
+  .profile-button { padding: 0.2rem; }
+  /* Search form: selects share a row, the text field takes the full width. */
+  [role="search"] > div > label { flex: 1 1 8rem; }
+  [role="search"] select { width: 100%; min-width: 0 !important; }
+  [role="search"] > div > div { flex-basis: 100% !important; }
+  /* Two cards per row instead of one giant cover per screen. */
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+  .card { padding: 0.5rem; font-size: 0.9rem; overflow-wrap: anywhere; }
+  /* Popups fill the screen. */
+  .modal { padding: 0; }
+  .modal-body { width: 100%; height: 100%; min-height: 100%; border-radius: 0; border: 0; padding: 2.5rem 1rem 0; gap: 1rem; }
+  .modal-footer { margin: 0 -1rem; padding: 0.75rem 1rem; }
+  /* Diary: drop the Released and Review columns, tighter cells. */
+  .diary th:nth-child(4), .diary td:nth-child(4), .diary th:nth-child(7), .diary td:nth-child(7) { display: none; }
+  .diary th, .diary td { padding: 0.4rem 0.25rem; }
+  .cal { min-width: 2.6rem; }
+  .diary .star-row { font-size: 0.85rem; }
+  .diary .cover { display: none; } /* no room for the thumbnail; the popup shows it */
+  .diary .day { font-size: 1.1rem; }
+  .diary-item { gap: 0.5rem; }
+  .diary-actions { white-space: normal; width: 1.75rem; } /* edit over remove instead of side by side */
+  .diary-actions button { display: block; }
+}
