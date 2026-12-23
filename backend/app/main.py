@@ -10,7 +10,7 @@ from app import deezer, musicbrainz, security
 from app.config import Settings
 from app.db import make_engine, upgrade
 from app.errors import ApiError, register_error_handlers
-from app.routes import albums, auth, bookmarks
+from app.routes import albums, auth, bookmarks, lists
 
 DEFAULT_FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend" / "build" / "client"
 
@@ -55,7 +55,8 @@ def create_app(
         return JSONResponse({"code": "album_not_found", "message": "Album not found."}, status_code=404)
 
     api = APIRouter(prefix="/api", dependencies=[Depends(security.require_json)])
-    for router in (auth.router, albums.router, bookmarks.router, bookmarks.diary, bookmarks.backup):
+    routers = (auth.router, albums.router, bookmarks.router, bookmarks.diary, bookmarks.backup, lists.router)
+    for router in routers:
         api.include_router(router)
     app.include_router(api)
 

@@ -29,6 +29,9 @@ export type Bookmark = {
   created_at: string;
 };
 
+export type List = { id: number; name: string; token: string; items: Bookmark[] };
+export type SharedList = { name: string; owner: string; mine: boolean; items: Omit<Bookmark, "id" | "vote" | "created_at">[] };
+
 export type DiaryEntry = { id: number; logged_on: string; review: string | null; tags: string[]; liked: boolean; vote: number; bookmark: Bookmark };
 
 type Options = { method?: string; json?: unknown };
@@ -54,8 +57,17 @@ export async function api<T = void>(path: string, { method = "GET", json }: Opti
   if (response.ok) return body as T;
 
   const code: string = body.code ?? "error";
-  if (code === "not_authenticated") throw redirect("/login");
+  if (code === "not_authenticated") {
+    const here = window.location.pathname + window.location.search; // come back here (e.g. a shared list) after logging in
+    throw redirect(here.length > 1 && !here.startsWith("/login") ? `/login?next=${encodeURIComponent(here)}` : "/login");
+  }
   throw new ApiError(response.status, code, t(body.message ?? "Something went wrong."));
+}
+
+/** Where to go after logging in or signing up: `?next=`, if it's one of our own paths. */
+export function nextPath(request: Request): string {
+  const next = new URL(request.url).searchParams.get("next") ?? "";
+  return /^\/(?![/\\])/.test(next) ? next : "/"; // not "//evil" or "/\evil"
 }
 
 /** Turns an ApiError into `{error}` for a form to show; anything else (redirects) keeps going. */

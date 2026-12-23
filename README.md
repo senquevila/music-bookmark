@@ -22,6 +22,12 @@ Cover Art Archive as the fallback when Deezer finds nothing or is down.
 - **Log and diary:** press **Log** in the popup to record that you listened on a given day, with an optional
   review. The **Diary** tab lists entries newest first, grouped by month. The same item can be logged many times.
   Each entry keeps the stars the bookmark had when it was logged.
+- **Lists:** the **Lists** tab groups bookmarks under a name (press **Edit** to pick albums and songs). Each list
+  has its own share link (`/lists/<token>`). Someone else who opens it, signed in, sees the list and can press
+  **Accept**: that copies it into their account as their own list, adding any missing items to their bookmarks
+  (without your ratings). Later changes on either side don't affect the other copy.
+  Someone without an account goes through log in → sign up and lands back on the list. **Settings → Invite
+  someone** sends that link (or just the signup page) by email or WhatsApp.
 - **Profile menu:** the button at the top right opens **Account**, **Settings** and **Log out**. Account changes
   your username or password (changing the password signs out your other devices). Settings has the theme (light
   or dark) and the language (English or Spanish), both saved in the browser, not in the account.

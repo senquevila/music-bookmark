@@ -8,6 +8,8 @@ import * as bookmark from "../app/routes/bookmark";
 import * as logout from "../app/routes/logout";
 import * as bookmarks from "../app/routes/bookmarks";
 import * as diary from "../app/routes/diary";
+import * as lists from "../app/routes/lists";
+import * as shared from "../app/routes/shared";
 import * as account from "../app/routes/account";
 import * as login from "../app/routes/login";
 import * as search from "../app/routes/search";
@@ -38,13 +40,14 @@ export function mockApi(handlers: Record<string, Handler>) {
 export const me = () => ({ json: { username: "alice" } });
 export const notAuthenticated = { status: 401, json: { code: "not_authenticated", message: "Please log in." } };
 
-type RouteModule = { default: any; clientLoader?: any; clientAction?: any; shouldRevalidate?: any };
+type RouteModule = { default: any; clientLoader?: any; clientAction?: any; shouldRevalidate?: any; ErrorBoundary?: any };
 const asRoute = (path: string, mod: RouteModule, children?: object[]): any => ({
   path,
   Component: mod.default,
   loader: mod.clientLoader,
   action: mod.clientAction,
   shouldRevalidate: mod.shouldRevalidate,
+  ErrorBoundary: mod.ErrorBoundary,
   children,
 });
 
@@ -61,6 +64,8 @@ export function renderApp(entry: string) {
       asRoute("album", album),
       asRoute("bookmarks", bookmarks),
       asRoute("diary", diary),
+      asRoute("lists", lists),
+      asRoute("lists/:token", shared),
     ]),
   ]);
   return render(<Stub initialEntries={[entry]} />);

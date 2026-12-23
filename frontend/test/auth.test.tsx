@@ -63,3 +63,13 @@ describe("logout", () => {
     expect(fetchMock.mock.calls.some(([url, init]) => String(url) === "/api/auth/logout" && init?.method === "POST")).toBe(true);
   });
 });
+
+describe("invite link", () => {
+  it("signup never copies a list by itself: the old ?list= is ignored", async () => {
+    const fetchMock = mockApi({ "POST /api/auth/signup": { status: 201, json: { username: "bob" } }, "GET /api/me": me() });
+    renderApp("/signup?list=tok123");
+    await fillAndSubmit("Sign up", "bob");
+    expect(await screen.findByRole("heading", { name: "Search albums" })).toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([u]) => String(u).includes("/accept"))).toBe(false);
+  });
+});

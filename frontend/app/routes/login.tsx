@@ -1,6 +1,6 @@
 import { redirect } from "react-router";
 
-import { api, formError } from "../api";
+import { api, formError, nextPath } from "../api";
 import { AuthForm } from "../components/AuthForm";
 import type { Route } from "./+types/login";
 
@@ -14,7 +14,7 @@ export async function clientAction({ request }: Route.ClientActionArgs) {
   } catch (error) {
     return formError(error);
   }
-  return redirect("/");
+  return redirect(nextPath(request));
 }
 
 export default function Login() {

@@ -81,3 +81,29 @@ class LogEntry(Base):
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
 
     bookmark: Mapped[Bookmark] = relationship()
+
+
+class BookmarkList(Base):
+    """A named group of the owner's bookmarks; anyone with its token can view it and copy it."""
+
+    __tablename__ = "lists"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    name: Mapped[str]
+    token: Mapped[str] = mapped_column(String, unique=True)  # the share link's secret part
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
+
+    user: Mapped[User] = relationship()
+    items: Mapped[list["ListItem"]] = relationship(cascade="all, delete-orphan", order_by="ListItem.id")
+
+
+class ListItem(Base):
+    __tablename__ = "list_items"
+    __table_args__ = (UniqueConstraint("list_id", "bookmark_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    list_id: Mapped[int] = mapped_column(ForeignKey("lists.id", ondelete="CASCADE"))
+    bookmark_id: Mapped[int] = mapped_column(ForeignKey("bookmarks.id", ondelete="CASCADE"))
+
+    bookmark: Mapped[Bookmark] = relationship()

@@ -18,6 +18,17 @@ async function openFromMenu(item: string) {
 }
 
 describe("settings", () => {
+  it("invite links carry the chosen list's token", async () => {
+    mockApi({ "GET /api/me": me(), "GET /api/bookmarks": { json: [] }, "GET /api/lists": { json: [{ id: 1, name: "Jazz", token: "tok1", items: [] }] } });
+    renderApp("/bookmarks");
+    await openFromMenu("Settings");
+    const whatsapp = screen.getByRole("link", { name: "Send by WhatsApp" });
+    expect(whatsapp.getAttribute("href")).toContain(encodeURIComponent("/signup"));
+    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Include a list" }), "tok1");
+    expect(whatsapp.getAttribute("href")).toContain(encodeURIComponent("/lists/tok1"));
+    expect(screen.getByRole("link", { name: "Send by email" }).getAttribute("href")).toMatch(/^mailto:.*%2Flists%2Ftok1/);
+  });
+
   it("the profile button opens a menu with Settings and Log out", async () => {
     mockApi({ "GET /api/me": me(), "GET /api/bookmarks": { json: [] } });
     renderApp("/bookmarks");

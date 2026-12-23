@@ -21,6 +21,7 @@ export default function AppLayout() {
           </NavLink>
           <NavLink to="/bookmarks">{t("Bookmarks")}</NavLink>
           <NavLink to="/diary">{t("Diary")}</NavLink>
+          <NavLink to="/lists">{t("Lists")}</NavLink>
         </nav>
         <img src="/favicon.svg" alt="" width="48" height="48" />
         <ProfileMenu username={me.username} />

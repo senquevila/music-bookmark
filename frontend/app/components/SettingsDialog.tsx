@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { api, ApiError } from "../api";
 import { useT } from "../i18n";
@@ -55,15 +55,50 @@ function Backup() {
           <input
             type="file"
             accept="application/json,.json"
-            onChange={(e) => (
-              restore(e.target.files?.[0]),
-              (e.target.value = "")
-            )}
+            onChange={(e) => {
+              restore(e.target.files?.[0]);
+              e.target.value = "";
+            }}
           />
         </label>
         {message && <p role="alert">{message.text}</p>}
       </section>
     </>
+  );
+}
+
+/** A link to send by email or WhatsApp: the signup page, or one of my lists (its share link, where they press Accept). */
+function Invite() {
+  const t = useT();
+  const [lists, setLists] = useState<{ name: string; token: string }[]>([]);
+  const [token, setToken] = useState("");
+  useEffect(() => {
+    api<{ name: string; token: string }[]>("/lists").then(setLists, () => {});
+  }, []);
+  const link = `${window.location.origin}${token ? `/lists/${token}` : "/signup"}`; // no account yet → login → sign up → back to the list
+  const text = `${t("Join me on Music Bookmark:")} ${link}`;
+  return (
+    <section>
+      <h3>{t("Invite someone")}</h3>
+      {lists.length > 0 && (
+        <select aria-label={t("Include a list")} value={token} onChange={(e) => setToken(e.target.value)}>
+          <option value="">{t("No list")}</option>
+          {lists.map((l) => (
+            <option key={l.token} value={l.token}>
+              {l.name}
+            </option>
+          ))}
+        </select>
+      )}
+      <p>
+        <a href={`mailto:?subject=${encodeURIComponent(t("Invitation to Music Bookmark"))}&body=${encodeURIComponent(text)}`}>
+          {t("Send by email")}
+        </a>{" "}
+        <a href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">
+          {t("Send by WhatsApp")}
+        </a>
+      </p>
+    </section>
   );
 }
 
@@ -105,6 +140,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
           ))}
         </select>
       </section>
+      <Invite />
       <Backup />
     </Modal>
   );

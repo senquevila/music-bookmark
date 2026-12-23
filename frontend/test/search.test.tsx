@@ -51,6 +51,7 @@ describe("search page", () => {
     const post = fetchMock.mock.calls.find(([, init]) => init?.method === "POST");
     expect(JSON.parse(String(post?.[1]?.body))).toEqual({
       album_name: "The Wall", artist_name: "Pink Floyd", cover_url: "https://i/w.png", mbid: "11111111-2222-3333-4444-555555555555",
+      release_date: null, song_name: null,
     });
     expect(fetchMock.mock.calls.filter(([url]) => String(url).includes("/albums/search"))).toHaveLength(1);
   });

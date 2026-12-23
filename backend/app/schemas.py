@@ -74,7 +74,8 @@ class LogIn(BaseModel):
     review: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] | None = None
     tags: list[Tag] = Field(default=[], max_length=10)
     liked: bool = False
-    vote: int | None = Field(default=None, ge=0, le=5)  # stars given while logging; also becomes the bookmark's rating
+    # stars given while logging; also becomes the bookmark's rating
+    vote: int | None = Field(default=None, ge=0, le=5)
 
     @field_validator("tags")
     @classmethod
@@ -131,7 +132,44 @@ class BackupEntry(LogIn):
     bookmark_id: int
 
 
+class ListIn(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+    bookmark_ids: list[int] = Field(default=[], max_length=10_000)
+
+
+class ListOut(BaseModel):
+    id: int
+    name: str
+    token: str
+    items: list[BookmarkOut]
+
+
+class SharedItemOut(BaseModel):
+    """A shared list's item: what the bookmark is, without the owner's rating or ids."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    album_name: str
+    artist_name: str
+    song_name: str | None
+    release_date: str | None
+    cover_url: str | None
+    mbid: str | None
+
+
+class SharedListOut(BaseModel):
+    name: str
+    owner: str
+    mine: bool
+    items: list[SharedItemOut]
+
+
+class BackupList(ListIn):
+    pass
+
+
 class BackupFile(BaseModel):
     version: Literal[1]
+    lists: list[BackupList] = Field(default=[], max_length=10_000)  # absent in backups made before lists
     bookmarks: list[BackupBookmark] = Field(max_length=100_000)
     diary: list[BackupEntry] = Field(max_length=1_000_000)

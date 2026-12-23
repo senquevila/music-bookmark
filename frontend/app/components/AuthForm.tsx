@@ -1,4 +1,4 @@
-import { Form, Link, useActionData, useNavigation } from "react-router";
+import { Form, Link, useActionData, useLocation, useNavigation } from "react-router";
 
 import { useT } from "../i18n";
 
@@ -9,6 +9,7 @@ export function AuthForm({ mode }: Props) {
   const data = useActionData<{ error?: string }>();
   const busy = useNavigation().state !== "idle";
   const signup = mode === "signup";
+  const { search } = useLocation(); // keep ?next= (e.g. a shared list) when switching between log in and sign up
   return (
     <main className="page narrow">
       <h1>{signup ? t("Create account") : t("Log in")}</h1>
@@ -35,11 +36,11 @@ export function AuthForm({ mode }: Props) {
       <p>
         {signup ? (
           <>
-            {t("Have an account?")} <Link to="/login">{t("Log in")}</Link>
+            {t("Have an account?")} <Link to={`/login${search}`}>{t("Log in")}</Link>
           </>
         ) : (
           <>
-            {t("New here?")} <Link to="/signup">{t("Create an account")}</Link>
+            {t("New here?")} <Link to={`/signup${search}`}>{t("Create an account")}</Link>
           </>
         )}
       </p>
