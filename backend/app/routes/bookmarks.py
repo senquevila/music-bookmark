@@ -56,6 +56,13 @@ def new_bookmark(user_id: int, b: BookmarkIn, **extra) -> Bookmark:
     )
 
 
+def remove_bookmarks(db: DbSession, ids: list[int]) -> None:
+    """Delete bookmarks with their diary entries and list places (SQLite doesn't enforce the cascades)."""
+    db.execute(delete(LogEntry).where(LogEntry.bookmark_id.in_(ids)))
+    db.execute(delete(ListItem).where(ListItem.bookmark_id.in_(ids)))
+    db.execute(delete(Bookmark).where(Bookmark.id.in_(ids)))
+
+
 @router.get("", response_model=list[BookmarkOut])
 def list_bookmarks(user: User = Depends(security.current_user), db: DbSession = Depends(get_db)):
     query = select(Bookmark).where(Bookmark.user_id == user.id)
@@ -91,10 +98,7 @@ def delete_bookmark(
     bookmark = db.scalar(select(Bookmark).where(Bookmark.id == bookmark_id, Bookmark.user_id == user.id))
     if bookmark is None:
         raise ApiError(404, "bookmark_not_found", "Bookmark not found.")
-    # SQLite doesn't enforce the cascades
-    db.execute(delete(LogEntry).where(LogEntry.bookmark_id == bookmark.id))
-    db.execute(delete(ListItem).where(ListItem.bookmark_id == bookmark.id))
-    db.delete(bookmark)
+    remove_bookmarks(db, [bookmark.id])
     db.commit()
 
 

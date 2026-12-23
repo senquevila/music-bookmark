@@ -62,3 +62,21 @@ def test_backup_round_trips_lists(app):
     assert lists[0]["name"] == "Floyd" and lists[0]["items"][0]["album_name"] == "The Wall"
     bad = {**backup, "lists": [{"name": "x", "bookmark_ids": [999]}]}
     assert alice.put("/api/backup", json=bad).status_code == 422
+
+
+def test_delete_list_and_everything_in_it(app):
+    alice, bob = signed_up(app), signed_up(app, "bob")
+    wall, numb = (alice.post("/api/bookmarks", json=b).json()["id"] for b in (WALL, NUMB))
+    animals = {"album_name": "Animals", "artist_name": "Pink Floyd"}
+    other = alice.post("/api/bookmarks", json=animals).json()["id"]
+    alice.post(f"/api/bookmarks/{wall}/log", json={"logged_on": "2020-01-02"})
+    first = alice.post("/api/lists", json={"name": "a", "bookmark_ids": [wall, numb]}).json()
+    second = alice.post("/api/lists", json={"name": "b", "bookmark_ids": [wall, other]}).json()
+    bob.post(f"/api/lists/shared/{first['token']}/accept")
+    assert bob.delete(f"/api/lists/{first['id']}?bookmarks=true").status_code == 404
+    assert alice.delete(f"/api/lists/{first['id']}?bookmarks=true").status_code == 204
+    assert [b["id"] for b in alice.get("/api/bookmarks").json()] == [other]
+    assert alice.get("/api/diary").json() == []
+    assert [x["id"] for x in alice.get("/api/lists").json()] == [second["id"]]
+    assert [b["id"] for b in alice.get("/api/lists").json()[0]["items"]] == [other]
+    assert len(bob.get("/api/bookmarks").json()) == 2  # bob's copy is his own

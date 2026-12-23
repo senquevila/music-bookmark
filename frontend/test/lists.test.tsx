@@ -89,3 +89,27 @@ describe("share link without an account", () => {
     expect(await screen.findByRole("button", { name: "Accept" })).toBeInTheDocument();
   });
 });
+
+describe("delete a list", () => {
+  it.each([
+    ["Delete only the list", "/api/lists/7"],
+    ["Delete everything", "/api/lists/7?bookmarks=true"],
+  ])("%s", async (choice, url) => {
+    let lists = [{ id: 7, name: "Floyd", token: "tok", items: [wall] }];
+    const fetchMock = mockApi({
+      "GET /api/me": me(),
+      "GET /api/bookmarks": { json: [wall] },
+      "GET /api/lists": () => ({ json: lists }),
+      "DELETE /api/lists/7": () => {
+        lists = [];
+        return { status: 204 };
+      },
+    });
+    renderApp("/lists");
+    await userEvent.click(await screen.findByRole("button", { name: "Delete list Floyd" }));
+    expect(screen.getByRole("dialog", { name: "Delete list Floyd" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: choice }));
+    expect(await screen.findByText(/No lists yet/)).toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([u, init]) => String(u) === url && init?.method === "DELETE")).toBe(true);
+  });
+});

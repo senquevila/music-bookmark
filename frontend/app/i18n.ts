@@ -69,7 +69,12 @@ const ES: Record<string, string> = {
   Cancel: "Cancelar",
   Delete: "Borrar",
   "Delete list {name}": "Borrar la lista {name}",
-  "Delete the list “{name}”? Its bookmarks stay.": "¿Borrar la lista “{name}”? Sus marcadores se quedan.",
+  "Delete only the list and keep its albums and songs in your bookmarks, or delete everything?":
+    "¿Borrar solo la lista y conservar sus álbumes y canciones en tus marcadores, o borrarlo todo?",
+  "Deleting everything also removes those bookmarks from your other lists and their diary entries.":
+    "Borrarlo todo también quita esos marcadores de tus otras listas y sus entradas del diario.",
+  "Delete only the list": "Borrar solo la lista",
+  "Delete everything": "Borrarlo todo",
   "Shared by {owner}": "Compartida por {owner}",
   "This is your list.": "Esta es tu lista.",
   Accept: "Aceptar",

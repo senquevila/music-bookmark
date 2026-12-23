@@ -6,7 +6,7 @@ from app import security
 from app.db import get_db
 from app.errors import ApiError
 from app.models import Bookmark, BookmarkList, ListItem, User
-from app.routes.bookmarks import find_bookmark, new_bookmark, new_token
+from app.routes.bookmarks import find_bookmark, new_bookmark, new_token, remove_bookmarks
 from app.schemas import BookmarkIn, ListIn, ListOut, SharedListOut
 
 router = APIRouter(prefix="/lists")
@@ -69,8 +69,22 @@ def edit_list(
 
 
 @router.delete("/{list_id}", status_code=204)
-def delete_list(list_id: int, user: User = Depends(security.current_user), db: DbSession = Depends(get_db)):
-    db.delete(own_list(db, user, list_id))  # the bookmarks stay
+def delete_list(
+    list_id: int,
+    bookmarks: bool = False,
+    user: User = Depends(security.current_user),
+    db: DbSession = Depends(get_db),
+):
+    """Delete the list; its bookmarks stay unless `bookmarks=true`.
+
+    With `bookmarks=true` the bookmarks (and their diary entries) are deleted too.
+    """
+    lst = own_list(db, user, list_id)
+    ids = [i.bookmark_id for i in lst.items]  # all the user's own: set_items and accept check that
+    db.delete(lst)
+    db.flush()
+    if bookmarks and ids:
+        remove_bookmarks(db, ids)
     db.commit()
 
 

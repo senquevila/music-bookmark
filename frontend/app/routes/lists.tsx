@@ -4,6 +4,7 @@ import { Form, useLoaderData } from "react-router";
 import { api, type Bookmark, type List } from "../api";
 import { year } from "../components/BookmarkDetail";
 import { Cover } from "../components/Cover";
+import { Modal } from "../components/Modal";
 import { useT } from "../i18n";
 import type { Route } from "./+types/lists";
 
@@ -30,6 +31,7 @@ function ListBox({ list, bookmarks }: { list: List; bookmarks: Bookmark[] }) {
   const t = useT();
   const [editing, setEditing] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const link = `${window.location.origin}/lists/${list.token}`;
   const inList = new Set(list.items.map((b) => b.id));
   return (
@@ -45,10 +47,23 @@ function ListBox({ list, bookmarks }: { list: List; bookmarks: Bookmark[] }) {
           {copied ? t("Copied ✓") : t("Copy")}
         </button>
         <button type="button" onClick={() => setEditing(!editing)}>{editing ? t("Cancel") : t("Edit")}</button>
-        <Form method="post" onSubmit={(e) => !confirm(t("Delete the list “{name}”? Its bookmarks stay.", { name: list.name })) && e.preventDefault()}>
-          <input type="hidden" name="id" value={list.id} />
-          <button type="submit" name="intent" value="delete" aria-label={t("Delete list {name}", { name: list.name })}>{t("Delete")}</button>
-        </Form>
+        <button type="button" onClick={() => setDeleting(true)} aria-label={t("Delete list {name}", { name: list.name })}>
+          {t("Delete")}
+        </button>
+        {deleting && (
+          <Modal title={t("Delete list {name}", { name: list.name })} onClose={() => setDeleting(false)}>
+            <Form method="post">
+              <input type="hidden" name="id" value={list.id} />
+              <p>{t("Delete only the list and keep its albums and songs in your bookmarks, or delete everything?")}</p>
+              <p className="hint">{t("Deleting everything also removes those bookmarks from your other lists and their diary entries.")}</p>
+              <div className="list-tools">
+                <button type="submit" name="intent" value="delete">{t("Delete only the list")}</button>
+                <button type="submit" name="intent" value="delete-all" className="danger">{t("Delete everything")}</button>
+                <button type="button" onClick={() => setDeleting(false)}>{t("Cancel")}</button>
+              </div>
+            </Form>
+          </Modal>
+        )}
       </div>
       {editing ? (
         <Form method="post" onSubmit={() => setEditing(false)}>
@@ -85,6 +100,7 @@ export async function clientAction({ request }: Route.ClientActionArgs) {
   const intent = form.get("intent");
   if (intent === "create") await api("/lists", { method: "POST", json: { name: form.get("name") } });
   else if (intent === "delete") await api(`/lists/${form.get("id")}`, { method: "DELETE" });
+  else if (intent === "delete-all") await api(`/lists/${form.get("id")}?bookmarks=true`, { method: "DELETE" });
   else
     await api(`/lists/${form.get("id")}`, {
       method: "PUT",

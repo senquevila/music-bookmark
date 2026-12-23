@@ -28,6 +28,8 @@ Cover Art Archive as the fallback when Deezer finds nothing or is down.
   (without your ratings). Later changes on either side don't affect the other copy.
   Someone without an account goes through log in → sign up and lands back on the list. **Settings → Invite
   someone** sends that link (or just the signup page) by email or WhatsApp.
+  **Delete** asks whether to delete only the list (its bookmarks stay) or everything (the list, its bookmarks and
+  their diary entries).
 - **Profile menu:** the button at the top right opens **Account**, **Settings** and **Log out**. Account changes
   your username or password (changing the password signs out your other devices). Settings has the theme (light
   or dark) and the language (English or Spanish), both saved in the browser, not in the account.
