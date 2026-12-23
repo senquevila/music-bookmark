@@ -31,10 +31,39 @@ describe("lists page", () => {
     expect(await screen.findByRole("heading", { name: "Floyd (0)" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Share link" })).toHaveValue(`${window.location.origin}/lists/tok`);
     await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+    await userEvent.type(screen.getByRole("searchbox", { name: "Filter bookmarks" }), "anim");
+    expect(screen.queryByRole("checkbox", { name: /The Wall/ })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("checkbox", { name: /Animals/ }));
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByRole("heading", { name: "Floyd (1)" })).toBeInTheDocument();
     expect(posted).toEqual([{ name: "Floyd", bookmark_ids: [2] }]);
+  });
+});
+
+describe("list editing pages", () => {
+  it("shows 10 bookmarks per page and keeps picks from every page", async () => {
+    const many = Array.from({ length: 12 }, (_, i) => ({ ...wall, id: i + 1, album_name: `Album ${i + 1}` }));
+    const posted: unknown[] = [];
+    mockApi({
+      "GET /api/me": me(),
+      "GET /api/bookmarks": { json: many },
+      "GET /api/lists": { json: [{ id: 7, name: "Floyd", token: "tok", items: [] }] },
+      "PUT /api/lists/7": ({ body }) => {
+        posted.push(body);
+        return { json: {} };
+      },
+    });
+    renderApp("/lists");
+    await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    expect(screen.getAllByRole("checkbox")).toHaveLength(10);
+    await userEvent.click(screen.getByRole("checkbox", { name: /Album 1 / }));
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
+    expect(screen.getAllByRole("checkbox")).toHaveLength(2);
+    await userEvent.click(screen.getByRole("checkbox", { name: /Album 12/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByRole("button", { name: "Edit" });
+    expect(posted).toEqual([{ name: "Floyd", bookmark_ids: [1, 12] }]);
   });
 });
 

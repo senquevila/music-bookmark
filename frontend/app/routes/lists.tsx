@@ -8,6 +8,8 @@ import { Modal } from "../components/Modal";
 import { useT } from "../i18n";
 import type { Route } from "./+types/lists";
 
+const PAGE_SIZE = 10;
+
 export const label = (b: Pick<Bookmark, "song_name" | "album_name" | "release_date">) =>
   b.song_name || `${b.album_name}${year(b.release_date)}`;
 
@@ -32,6 +34,14 @@ function ListBox({ list, bookmarks }: { list: List; bookmarks: Bookmark[] }) {
   const [editing, setEditing] = useState(false);
   const [copied, setCopied] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(0);
+  const q = query.trim().toLowerCase();
+  const matches = bookmarks.filter(
+    (b) => !q || [b.album_name, b.song_name, b.artist_name].some((s) => s?.toLowerCase().includes(q)),
+  );
+  const pages = Math.max(1, Math.ceil(matches.length / PAGE_SIZE));
+  const shown = new Set(matches.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((b) => b.id));
   const link = `${window.location.origin}/lists/${list.token}`;
   const inList = new Set(list.items.map((b) => b.id));
   return (
@@ -71,14 +81,32 @@ function ListBox({ list, bookmarks }: { list: List; bookmarks: Bookmark[] }) {
           <label>
             {t("List name")} <input name="name" defaultValue={list.name} maxLength={100} required />
           </label>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(0);
+            }}
+            aria-label={t("Filter bookmarks")}
+            placeholder={t("Filter bookmarks")}
+          />
           <fieldset className="picks">
+            {/* hidden, not unmounted: checkboxes filtered out or on other pages must still submit */}
             {bookmarks.map((b) => (
-              <label key={b.id}>
+              <label key={b.id} hidden={!shown.has(b.id)}>
                 <input type="checkbox" name="bookmark_ids" value={b.id} defaultChecked={inList.has(b.id)} />
                 {label(b)} <span className="hint">· {b.artist_name}</span>
               </label>
             ))}
           </fieldset>
+          {pages > 1 && (
+            <div className="list-tools">
+              <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)}>{t("Previous")}</button>
+              <span>{t("Page {page} of {pages}", { page: page + 1, pages })}</span>
+              <button type="button" disabled={page >= pages - 1} onClick={() => setPage(page + 1)}>{t("Next")}</button>
+            </div>
+          )}
           <button type="submit" name="intent" value="save">{t("Save")}</button>
         </Form>
       ) : list.items.length ? (
