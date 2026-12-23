@@ -220,5 +220,6 @@ hr { margin: 0 0 2rem; border: 0; border-top: 1px solid var(--border); }
 .list-tools form { margin: 0; }
 .picks { display: grid; gap: 0.25rem; max-height: 24rem; overflow: auto; margin: 0 0 0.75rem; border: 1px solid var(--border); border-radius: 4px; }
 .picks label { display: flex; gap: 0.5rem; align-items: center; margin: 0; }
+.picks label[hidden] { display: none; }
 .picks input { display: inline; width: auto; }
 .danger { background: var(--accent); border-color: var(--accent); color: var(--card); font-weight: 600; }
