@@ -62,6 +62,18 @@ Then sign up and search. Use another port if you like, but match `BACKEND_URL` i
 Deezer answers quickly. When the app falls back to MusicBrainz it allows about one request per second, so the app
 queues its requests: search takes a second or two, and opening an album takes a few seconds (two requests).
 
+## On your phone (Android)
+
+The app installs as a PWA and uses the same server and data as the browser. There is no separate Android project.
+Installing needs HTTPS, and [Tailscale](https://tailscale.com) provides it with no open ports:
+
+1. Run the daily-use server above on the Mac.
+2. Install Tailscale on the Mac and the phone, signed in to the same account.
+3. On the Mac: `tailscale serve --bg 8005`. It prints `https://<mac>.<tailnet>.ts.net`.
+4. On the phone, open that URL in Chrome, log in, then menu → **Install app**.
+
+The phone can reach the app only while the Mac is on and the server is running.
+
 ## Database migrations
 
 The schema is managed with [Alembic](https://alembic.sqlalchemy.org) (`backend/migrations/`). The backend applies
