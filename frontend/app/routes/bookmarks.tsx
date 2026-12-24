@@ -10,18 +10,20 @@ import type { Route } from "./+types/bookmarks";
 
 function Card({ b }: { b: Bookmark }) {
   const t = useT();
-  const [open, setOpen] = useState(false); // clicking the card opens the detail popup
+  const [open, setOpen] = useState(false); // the title button opens the detail popup; CSS stretches it over the card
   const name = b.song_name || b.album_name;
 
   return (
-    <li className="card" onClick={() => setOpen(true)}>
+    <li className="card card-open">
       <Cover url={b.cover_url} album={b.album_name} artist={b.artist_name} />
-      <strong>{b.song_name || `${b.album_name}${year(b.release_date)}`}</strong>
+      <button type="button" onClick={() => setOpen(true)}>
+        <strong>{b.song_name || `${b.album_name}${year(b.release_date)}`}</strong>
+      </button>
       {b.song_name && <span>{`${b.album_name}${year(b.release_date)}`}</span>}
       <span>{b.artist_name}</span>
       <Stars value={b.vote} />
       <time dateTime={b.created_at}>{new Date(b.created_at).toLocaleDateString()}</time>
-      <Form method="post" onClick={(e) => e.stopPropagation()}>
+      <Form method="post">
         <input type="hidden" name="id" value={b.id} />
         <button type="submit" aria-label={t("Remove {name}", { name })}>
           {t("Remove")}
@@ -34,7 +36,7 @@ function Card({ b }: { b: Bookmark }) {
 
 // Never calls MusicBrainz (AC5.4).
 export async function clientLoader() {
-  return api<Bookmark[]>("/bookmarks");
+  return api<Bookmark[]>("/bookmarks?unlogged=true");
 }
 
 export async function clientAction({ request }: Route.ClientActionArgs) {

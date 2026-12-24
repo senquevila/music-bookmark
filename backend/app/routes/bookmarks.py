@@ -64,8 +64,12 @@ def remove_bookmarks(db: DbSession, ids: list[int]) -> None:
 
 
 @router.get("", response_model=list[BookmarkOut])
-def list_bookmarks(user: User = Depends(security.current_user), db: DbSession = Depends(get_db)):
+def list_bookmarks(
+    unlogged: bool = False, user: User = Depends(security.current_user), db: DbSession = Depends(get_db)
+):
     query = select(Bookmark).where(Bookmark.user_id == user.id)
+    if unlogged:  # the bookmarks page only shows what's still to listen to; logged ones live in the diary
+        query = query.where(~select(LogEntry.id).where(LogEntry.bookmark_id == Bookmark.id).exists())
     return db.scalars(query.order_by(Bookmark.created_at.desc(), Bookmark.id.desc())).all()
 
 
@@ -129,12 +133,14 @@ def log_bookmark(
         raise ApiError(404, "bookmark_not_found", "Bookmark not found.")
     if body.vote is not None:
         bookmark.vote = body.vote
-    entry = LogEntry(
-        user_id=user.id, bookmark=bookmark, logged_on=body.logged_on, review=body.review or None,
-        tags=body.tags, liked=body.liked,
-        vote=bookmark.vote,
-    )
-    db.add(entry)
+    # ponytail: app-level check, a unique (bookmark_id, logged_on) index if concurrent double-posts matter
+    same_day = LogEntry.bookmark_id == bookmark.id, LogEntry.logged_on == body.logged_on
+    entry = db.scalar(select(LogEntry).where(*same_day))
+    if entry is None:  # logging the same album again on the same day updates that day's entry instead
+        entry = LogEntry(user_id=user.id, bookmark=bookmark, logged_on=body.logged_on)
+        db.add(entry)
+    entry.review, entry.tags, entry.liked = body.review or None, body.tags, body.liked
+    entry.vote = bookmark.vote
     db.commit()
     return entry
 
