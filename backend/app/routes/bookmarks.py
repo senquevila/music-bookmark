@@ -10,7 +10,7 @@ from app import security
 from app.db import get_db
 from app.errors import ApiError
 from app.models import Bookmark, BookmarkList, ListItem, LogEntry, User, utcnow
-from app.schemas import BackupFile, BookmarkIn, BookmarkOut, DiaryOut, LogIn, VoteIn
+from app.schemas import BackupFile, BookmarkIn, BookmarkOut, DiaryOut, LogIn, PinIn, VoteIn
 
 router = APIRouter(prefix="/bookmarks")
 diary = APIRouter(prefix="/diary")
@@ -70,7 +70,8 @@ def list_bookmarks(
     query = select(Bookmark).where(Bookmark.user_id == user.id)
     if unlogged:  # the bookmarks page only shows what's still to listen to; logged ones live in the diary
         query = query.where(~select(LogEntry.id).where(LogEntry.bookmark_id == Bookmark.id).exists())
-    return db.scalars(query.order_by(Bookmark.created_at.desc(), Bookmark.id.desc())).all()
+    order = Bookmark.pinned.desc(), Bookmark.created_at.desc(), Bookmark.id.desc()
+    return db.scalars(query.order_by(*order)).all()
 
 
 @router.post("", response_model=BookmarkOut, status_code=201)
@@ -117,6 +118,21 @@ def vote_bookmark(
     if bookmark is None:
         raise ApiError(404, "bookmark_not_found", "Bookmark not found.")
     bookmark.vote = body.vote
+    db.commit()
+    return bookmark
+
+
+@router.put("/{bookmark_id}/pin", response_model=BookmarkOut)
+def pin_bookmark(
+    bookmark_id: int,
+    body: PinIn,
+    user: User = Depends(security.current_user),
+    db: DbSession = Depends(get_db),
+):
+    bookmark = db.scalar(select(Bookmark).where(Bookmark.id == bookmark_id, Bookmark.user_id == user.id))
+    if bookmark is None:
+        raise ApiError(404, "bookmark_not_found", "Bookmark not found.")
+    bookmark.pinned = body.pinned
     db.commit()
     return bookmark
 
@@ -221,7 +237,9 @@ def restore_backup(
     db.execute(delete(LogEntry).where(LogEntry.user_id == user.id))
     db.execute(delete(Bookmark).where(Bookmark.user_id == user.id))
     created = {
-        b.id: new_bookmark(user.id, b, vote=b.vote, **({"created_at": b.created_at} if b.created_at else {}))
+        b.id: new_bookmark(
+            user.id, b, vote=b.vote, pinned=b.pinned, **({"created_at": b.created_at} if b.created_at else {})
+        )
         for b in body.bookmarks
     }
     db.add_all(created.values())

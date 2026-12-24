@@ -14,7 +14,7 @@ export const label = (b: Pick<Bookmark, "song_name" | "album_name" | "release_da
   b.song_name || `${b.album_name}${year(b.release_date)}`;
 
 /** Read-only cards for a list's albums and songs; also used by the shared-list page. */
-export function Items({ items }: { items: Omit<Bookmark, "id" | "vote" | "created_at">[] }) {
+export function Items({ items }: { items: Omit<Bookmark, "id" | "vote" | "pinned" | "created_at">[] }) {
   return (
     <ul className="grid">
       {items.map((b) => (

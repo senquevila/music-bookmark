@@ -62,11 +62,16 @@ class BookmarkOut(BaseModel):
     cover_url: str | None
     mbid: str | None
     vote: int
+    pinned: bool
     created_at: datetime
 
 
 class VoteIn(BaseModel):
     vote: int = Field(ge=0, le=5)  # stars; 0 = unrated
+
+
+class PinIn(BaseModel):
+    pinned: bool
 
 
 class LogIn(BaseModel):
@@ -125,6 +130,7 @@ class AlbumInfoOut(AlbumResultOut):
 class BackupBookmark(BookmarkIn):
     id: int  # only to link diary entries; restore assigns new ids
     vote: int = Field(default=0, ge=0, le=5)
+    pinned: bool = False
     created_at: datetime | None = None
 
 

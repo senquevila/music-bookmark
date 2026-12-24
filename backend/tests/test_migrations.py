@@ -37,8 +37,8 @@ def test_database_from_before_alembic_keeps_its_data_and_gains_the_late_columns(
         ))
     upgrade(engine)
     upgrade(engine)  # running it again changes nothing
-    assert {"song_name", "release_date", "vote"} <= columns(engine, "bookmarks")
+    assert {"song_name", "release_date", "vote", "pinned"} <= columns(engine, "bookmarks")
     assert {"tags", "liked"} <= columns(engine, "log_entries")
     with engine.connect() as conn:
         assert conn.execute(text("SELECT album_name, vote FROM bookmarks")).one() == ("The Wall", 0)
-        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0002"
+        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0003"

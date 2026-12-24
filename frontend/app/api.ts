@@ -26,11 +26,12 @@ export type Bookmark = {
   cover_url: string | null;
   mbid: string | null;
   vote: number;
+  pinned: boolean;
   created_at: string;
 };
 
 export type List = { id: number; name: string; token: string; items: Bookmark[] };
-export type SharedList = { name: string; owner: string; mine: boolean; items: Omit<Bookmark, "id" | "vote" | "created_at">[] };
+export type SharedList = { name: string; owner: string; mine: boolean; items: Omit<Bookmark, "id" | "vote" | "pinned" | "created_at">[] };
 
 export type DiaryEntry = { id: number; logged_on: string; review: string | null; tags: string[]; liked: boolean; vote: number; bookmark: Bookmark };
 

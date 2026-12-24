@@ -25,6 +25,10 @@ function Card({ b }: { b: Bookmark }) {
       <time dateTime={b.created_at}>{new Date(b.created_at).toLocaleDateString()}</time>
       <Form method="post">
         <input type="hidden" name="id" value={b.id} />
+        <button type="submit" name="pin" value={b.pinned ? "" : "1"} aria-pressed={b.pinned}
+          aria-label={t(b.pinned ? "Unpin {name}" : "Pin {name}", { name })}>
+          {t(b.pinned ? "Unpin" : "Pin")}
+        </button>
         <button type="submit" aria-label={t("Remove {name}", { name })}>
           {t("Remove")}
         </button>
@@ -46,24 +50,43 @@ export async function clientAction({ request }: Route.ClientActionArgs) {
     await api(`/bookmarks/${id}/log`, { method: "POST", json: logJson(form) });
     return { logged: true };
   }
+  if (form.has("pin")) {
+    await api(`/bookmarks/${id}/pin`, { method: "PUT", json: { pinned: form.get("pin") === "1" } });
+    return null;
+  }
   await api(`/bookmarks/${id}`, { method: "DELETE" });
   return null;
 }
 
 export default function Bookmarks() {
   const t = useT();
-  const bookmarks = useLoaderData<typeof clientLoader>();
+  const all = useLoaderData<typeof clientLoader>();
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase();
+  const bookmarks = all.filter(
+    (b) => !q || [b.album_name, b.song_name, b.artist_name].some((s) => s?.toLowerCase().includes(q)),
+  );
   return (
     <>
       <h1>{t("My bookmarks")}</h1>
-      {bookmarks.length === 0 ? (
+      {all.length > 0 && (
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          aria-label={t("Search by title or artist")}
+          placeholder={t("Search by title or artist")}
+        />
+      )}
+      {all.length === 0 ? (
         <p>
           {t("No bookmarks yet. ")}<Link to="/">{t("Search for an album")}</Link>{t(" to add one.")}
         </p>
       ) : (
         [
-          ["Albums", bookmarks.filter((b) => !b.song_name)],
-          ["Songs", bookmarks.filter((b) => b.song_name)],
+          ["Listening now", bookmarks.filter((b) => b.pinned)],
+          ["Albums", bookmarks.filter((b) => !b.pinned && !b.song_name)],
+          ["Songs", bookmarks.filter((b) => !b.pinned && b.song_name)],
         ].map(
           ([title, items]) =>
             items.length > 0 && (

@@ -55,6 +55,12 @@ const ES: Record<string, string> = {
   Songs: "Canciones",
   Remove: "Quitar",
   "Remove {name}": "Quitar {name}",
+  Pin: "Fijar",
+  Unpin: "Desfijar",
+  "Pin {name}": "Fijar {name}",
+  "Unpin {name}": "Desfijar {name}",
+  "Listening now": "Escuchando ahora",
+  "Search by title or artist": "Buscar por título o artista",
   "{n} of 5 stars": "{n} de 5 estrellas",
   // lists
   "My lists": "Mis listas",

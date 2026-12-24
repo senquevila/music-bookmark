@@ -113,3 +113,14 @@ def test_vote_is_saved_cleared_validated_and_private(app):
     assert client.put(f"/api/bookmarks/{bid}/vote", json={"vote": 0}).json()["vote"] == 0
     assert client.put(f"/api/bookmarks/{bid}/vote", json={"vote": 6}).status_code == 422
     assert signed_up(app, "bob").put(f"/api/bookmarks/{bid}/vote", json={"vote": 4}).status_code == 404
+
+
+def test_pinned_bookmarks_come_first_and_are_private(app):
+    client = signed_up(app)
+    old = add(client).json()["id"]
+    add(client, album_name="Animals")  # newer, so it would be first unpinned
+    assert client.put(f"/api/bookmarks/{old}/pin", json={"pinned": True}).json()["pinned"] is True
+    assert [b["id"] for b in client.get("/api/bookmarks").json()][0] == old
+    assert client.put(f"/api/bookmarks/{old}/pin", json={"pinned": False}).json()["pinned"] is False
+    assert client.get("/api/bookmarks").json()[0]["album_name"] == "Animals"
+    assert signed_up(app, "bob").put(f"/api/bookmarks/{old}/pin", json={"pinned": True}).status_code == 404
