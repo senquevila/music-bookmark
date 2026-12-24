@@ -2,7 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import { mockApi, me, renderApp } from "./utils";
+import { me, mockApi, renderApp } from "./utils";
 
 const wall = { id: 1, album_name: "The Wall", artist_name: "Pink Floyd", song_name: null, release_date: null, cover_url: null, mbid: null, vote: 4, created_at: "2026-11-23T12:00:00Z" };
 

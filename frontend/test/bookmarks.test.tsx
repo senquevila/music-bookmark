@@ -2,7 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import { mockApi, me, renderApp } from "./utils";
+import { me, mockApi, renderApp } from "./utils";
 
 const item = (id: number, name: string) => ({
   id, album_name: name, artist_name: "Pink Floyd", cover_url: null, mbid: null, vote: 0, created_at: "2026-11-23T12:00:00Z",

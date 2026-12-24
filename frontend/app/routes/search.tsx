@@ -1,12 +1,19 @@
-import { useState } from "react";
-import { Form, Link, useLoaderData, useNavigation } from "react-router";
+import { useEffect, useState } from "react";
 import type { ShouldRevalidateFunctionArgs } from "react-router";
+import { Form, Link, useLoaderData, useNavigation } from "react-router";
 
-import { api, ApiError, type Album } from "../api";
+import { type Album, ApiError, api, lastSearch } from "../api";
 import { BookmarkButton } from "../components/BookmarkButton";
 import { Cover } from "../components/Cover";
 import { useT } from "../i18n";
 import type { Route } from "./+types/search";
+
+// Same order the backend uses: undated albums last either way.
+const byDate = (albums: Album[], newest: boolean) =>
+  [...albums].sort((a, b) => {
+    const [x, y] = [a.release_date || (newest ? "" : "9999"), b.release_date || (newest ? "" : "9999")];
+    return newest ? y.localeCompare(x) : x.localeCompare(y);
+  });
 
 const year = (date?: string) => (date ? ` (${date.slice(0, 4)})` : "");
 
@@ -25,8 +32,13 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
   const sort = wanted === "newest" ? "newest" : wanted === "date" || by === "album" ? "date" : "popular";
   const artist = by === "artist" ? "" : (params.get("artist") ?? "").trim();
   if (!q) return { q, by, sort, artist, results: null, error: null };
+  // The backend returns the same albums for every sort, so date orders can be done here.
+  const key = JSON.stringify([q, by, artist]);
+  if (sort !== "popular" && lastSearch.key === key && lastSearch.results)
+    return { q, by, sort, artist, results: byDate(lastSearch.results, sort === "newest"), error: null };
   try {
     const results = await api<Album[]>(`/albums/search?q=${encodeURIComponent(q)}&by=${by}&sort=${sort}${artist ? `&artist=${encodeURIComponent(artist)}` : ""}`);
+    Object.assign(lastSearch, { key, results });
     return { q, by, sort, artist, results, error: null };
   } catch (error) {
     // A MusicBrainz hiccup shouldn't break the page (AC2.5); redirects and others still propagate.
@@ -51,6 +63,9 @@ export default function Search() {
   const [pickedSort, setPickedSort] = useState(sort);
   const canPopular = pickedBy !== "album";
   const searching = useNavigation().state === "loading";
+  useEffect(() => () => { lastSearch.key = undefined; }, []); // other pages may change bookmarks
+  // Re-run the search when a select changes; onSubmit below skips it while the query is empty.
+  const resubmit = (e: React.ChangeEvent<HTMLSelectElement>) => e.currentTarget.form?.requestSubmit();
   return (
     <>
       <h1>{t("Search albums")}</h1>
@@ -58,7 +73,7 @@ export default function Search() {
         <div style={{ display: "flex", gap: "0.5rem", alignItems: "start", flexWrap: "wrap", marginBottom: "0.75rem" }}>
           <label style={{ margin: 0 }}>
             {t("Search by")}
-            <select name="by" value={pickedBy} onChange={(e) => setPickedBy(e.target.value as typeof by)} style={{ display: "block", padding: "0.5rem", font: "inherit", minWidth: "12rem" }}>
+            <select name="by" value={pickedBy} onChange={(e) => { setPickedBy(e.target.value as typeof by); resubmit(e); }} style={{ display: "block", padding: "0.5rem", font: "inherit", minWidth: "12rem" }}>
               <option value="album">{t("Album")}</option>
               <option value="artist">{t("Artist or group")}</option>
               <option value="song">{t("Song")}</option>
@@ -66,7 +81,7 @@ export default function Search() {
           </label>
           <label style={{ margin: 0 }}>
             {t("Sort by")}
-            <select name="sort" value={canPopular || pickedSort !== "popular" ? pickedSort : "date"} onChange={(e) => setPickedSort(e.target.value as typeof sort)} style={{ display: "block", padding: "0.5rem", font: "inherit", minWidth: "12rem" }}>
+            <select name="sort" value={canPopular || pickedSort !== "popular" ? pickedSort : "date"} onChange={(e) => { setPickedSort(e.target.value as typeof sort); resubmit(e); }} style={{ display: "block", padding: "0.5rem", font: "inherit", minWidth: "12rem" }}>
               {canPopular && <option value="popular">{t("Most popular")}</option>}
               <option value="date">{t("Oldest first")}</option>
               <option value="newest">{t("Newest first")}</option>

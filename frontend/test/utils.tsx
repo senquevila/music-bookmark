@@ -1,18 +1,17 @@
 import { render } from "@testing-library/react";
 import { createRoutesStub } from "react-router";
 import { vi } from "vitest";
-
+import * as account from "../app/routes/account";
 import * as album from "../app/routes/album";
 import * as app from "../app/routes/app";
 import * as bookmark from "../app/routes/bookmark";
-import * as logout from "../app/routes/logout";
 import * as bookmarks from "../app/routes/bookmarks";
 import * as diary from "../app/routes/diary";
 import * as lists from "../app/routes/lists";
-import * as shared from "../app/routes/shared";
-import * as account from "../app/routes/account";
 import * as login from "../app/routes/login";
+import * as logout from "../app/routes/logout";
 import * as search from "../app/routes/search";
+import * as shared from "../app/routes/shared";
 import * as signup from "../app/routes/signup";
 
 type Reply = { status?: number; json?: unknown };

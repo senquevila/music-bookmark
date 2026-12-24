@@ -74,6 +74,9 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 .icon-btn { display: grid; place-items: center; padding: 0.4rem; color: var(--muted); }
 .icon-btn:hover, .icon-btn[aria-pressed="true"] { color: var(--accent); }
 .icon-btn svg { width: 1.1rem; height: 1.1rem; }
+.badge.icon-btn { color: var(--saved); justify-self: start; align-self: flex-start; }
+/* Bookmark control pinned to the card bottom so it lines up across the row. */
+.card > form, .card > .badge { margin-top: auto; }
 .cover { width: 100%; max-width: 20rem; aspect-ratio: 1; object-fit: cover; border-radius: 4px; }
 .cover-placeholder { display: grid; place-items: center; font-size: 3rem; background: var(--border); color: var(--muted); }
 

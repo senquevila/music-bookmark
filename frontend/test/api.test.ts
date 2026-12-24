@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { api, ApiError } from "../app/api";
+import { ApiError, api } from "../app/api";
 import { mockApi, notAuthenticated } from "./utils";
 
 async function thrown(promise: Promise<unknown>) {

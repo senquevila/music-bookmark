@@ -2,7 +2,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import { mockApi, me, renderApp } from "./utils";
+import { me, mockApi, renderApp } from "./utils";
 
 async function fillAndSubmit(button: string, username = "alice", password = "a long password!") {
   const user = userEvent.setup();

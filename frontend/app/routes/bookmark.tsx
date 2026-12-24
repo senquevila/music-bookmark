@@ -1,4 +1,4 @@
-import { api, formError, type Bookmark } from "../api";
+import { api, type Bookmark, formError, lastSearch } from "../api";
 import type { Route } from "./+types/bookmark";
 
 // Resource route: BookmarkButton posts here from the search and album pages.
@@ -16,6 +16,7 @@ export async function clientAction({ request }: Route.ClientActionArgs) {
         mbid: form.get("mbid") || null,
       },
     });
+    lastSearch.key = undefined;
     return { id: saved.id };
   } catch (error) {
     return formError(error);

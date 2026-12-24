@@ -14,6 +14,9 @@ export class ApiError extends Error {
 
 export type Me = { username: string };
 export type Album = { name: string; artist: string; cover_url: string; mbid: string; kind?: string; release_date?: string; song?: string; bookmark_id?: number | null };
+/** Last search results, so switching between oldest/newest re-sorts them instead of calling the API.
+ * Cleared on bookmarking and on leaving the search page, so bookmark_id never goes stale. */
+export const lastSearch: { key?: string; results?: Album[] } = {};
 export type AlbumInfo = Album & {
   tracks: { name: string; duration: number | null }[];
 };

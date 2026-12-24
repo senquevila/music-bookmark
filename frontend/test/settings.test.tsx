@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { langPref, themePref } from "../app/prefs";
-import { mockApi, me, renderApp } from "./utils";
+import { me, mockApi, renderApp } from "./utils";
 
 afterEach(() => {
   langPref.set("en");
@@ -64,8 +64,14 @@ describe("settings", () => {
     mockApi({
       "GET /api/me": me(),
       "GET /api/bookmarks": { json: [] },
-      "PUT /api/me": ({ body }: { body: unknown }) => (sent.push(body), { json: body }),
-      "PUT /api/me/password": ({ body }: { body: unknown }) => (sent.push(body), { status: 204 }),
+      "PUT /api/me": ({ body }: { body: unknown }) => {
+        sent.push(body);
+        return { json: body };
+      },
+      "PUT /api/me/password": ({ body }: { body: unknown }) => {
+        sent.push(body);
+        return { status: 204 };
+      },
     });
     renderApp("/bookmarks");
     await openFromMenu("Account");

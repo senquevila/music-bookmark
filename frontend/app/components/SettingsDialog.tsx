@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 
-import { api, ApiError } from "../api";
+import { ApiError, api } from "../api";
 import { useT } from "../i18n";
-import { LANGUAGES, THEMES, langPref, themePref, useTheme } from "../prefs";
+import { LANGUAGES, langPref, THEMES, themePref, useTheme } from "../prefs";
 import { Modal } from "./Modal";
 
 const LANGUAGE_NAMES = { en: "English", es: "Español" } as const; // each in its own language

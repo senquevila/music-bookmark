@@ -2,7 +2,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import { mockApi, me, renderApp } from "./utils";
+import { me, mockApi, renderApp } from "./utils";
 
 const info = (overrides = {}) => ({
   json: {
@@ -34,7 +34,7 @@ describe("album page", () => {
   it("shows 'Bookmarked' when it already is (AC3.2)", async () => {
     mockApi({ "GET /api/me": me(), "GET /api/albums/11111111-2222-3333-4444-555555555555": info({ bookmark_id: 3 }) });
     renderApp(URL_);
-    expect(await screen.findByText("Bookmarked")).toBeInTheDocument();
+    expect(await screen.findByRole("img", { name: "Bookmarked" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Bookmark/ })).not.toBeInTheDocument();
   });
 
@@ -42,7 +42,7 @@ describe("album page", () => {
     mockApi({ "GET /api/me": me(), "GET /api/albums/11111111-2222-3333-4444-555555555555": info(), "POST /api/bookmarks": { status: 201, json: { id: 9 } } });
     renderApp(URL_);
     await userEvent.click(await screen.findByRole("button", { name: /Bookmark/ }));
-    expect(await screen.findByText("Bookmarked")).toBeInTheDocument();
+    expect(await screen.findByRole("img", { name: "Bookmarked" })).toBeInTheDocument();
   });
 
   it("an album with no tracks says so (AC3.1)", async () => {

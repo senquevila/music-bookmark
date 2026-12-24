@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { mockApi, me, notAuthenticated, renderApp } from "./utils";
+import { me, mockApi, notAuthenticated, renderApp } from "./utils";
 
 describe("route guards", () => {
   it("logged out → sent to the login page (AC8.5)", async () => {

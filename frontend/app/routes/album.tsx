@@ -1,7 +1,7 @@
-import { useLoaderData } from "react-router";
 import type { ShouldRevalidateFunctionArgs } from "react-router";
+import { useLoaderData } from "react-router";
 
-import { api, ApiError, type AlbumInfo } from "../api";
+import { type AlbumInfo, ApiError, api } from "../api";
 import { BookmarkButton } from "../components/BookmarkButton";
 import { Cover } from "../components/Cover";
 import { useT } from "../i18n";
@@ -40,6 +40,7 @@ export default function AlbumPage() {
       {info.tracks.length > 0 ? (
         <ol>
           {info.tracks.map((track, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: static list, tracks have no id and names can repeat
             <li key={i}>
               {track.name}
               {track.duration ? ` (${minutes(track.duration)})` : ""}

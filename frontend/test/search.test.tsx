@@ -1,8 +1,8 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { mockApi, me, renderApp } from "./utils";
+import { me, mockApi, renderApp } from "./utils";
 
 const wall = { name: "The Wall", artist: "Pink Floyd", cover_url: "https://i/w.png", mbid: "11111111-2222-3333-4444-555555555555" };
 
@@ -47,12 +47,38 @@ describe("search page", () => {
     });
     renderApp("/?q=wall");
     await userEvent.click(await screen.findByRole("button", { name: /Bookmark/ }));
-    expect(await screen.findByText("Bookmarked")).toBeInTheDocument();
+    expect(await screen.findByRole("img", { name: "Bookmarked" })).toBeInTheDocument();
     const post = fetchMock.mock.calls.find(([, init]) => init?.method === "POST");
     expect(JSON.parse(String(post?.[1]?.body))).toEqual({
       album_name: "The Wall", artist_name: "Pink Floyd", cover_url: "https://i/w.png", mbid: "11111111-2222-3333-4444-555555555555",
       release_date: null, song_name: null,
     });
     expect(fetchMock.mock.calls.filter(([url]) => String(url).includes("/albums/search"))).toHaveLength(1);
+  });
+
+  it("changing Search by or Sort by re-runs a filled search, not an empty one", async () => {
+    const fetchMock = mockApi({ "GET /api/me": me(), "GET /api/albums/search": { json: [wall] } });
+    renderApp("/");
+    await userEvent.selectOptions(await screen.findByLabelText("Sort by"), "newest");
+    expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/albums/search"), expect.anything());
+    await userEvent.type(screen.getByLabelText("Search for"), "wall{Enter}");
+    await screen.findByRole("listitem");
+    await userEvent.selectOptions(screen.getByLabelText("Search by"), "artist");
+    await userEvent.selectOptions(screen.getByLabelText("Sort by"), "popular");
+    const searches = () => fetchMock.mock.calls.map(([url]) => String(url)).filter((u) => u.includes("/albums/search"));
+    await vi.waitFor(() => expect(searches().at(-1)).toContain("by=artist&sort=popular"));
+    expect(searches()).toHaveLength(3);
+  });
+
+  it("switching between oldest and newest re-sorts locally without calling the API", async () => {
+    const old = { ...wall, mbid: "a", name: "Old", release_date: "1970" };
+    const fresh = { ...wall, mbid: "b", name: "New", release_date: "2020" };
+    const fetchMock = mockApi({ "GET /api/me": me(), "GET /api/albums/search": { json: [old, fresh] } });
+    renderApp("/?q=wall&by=artist&sort=date");
+    await screen.findByText("Old (1970)");
+    await userEvent.selectOptions(screen.getByLabelText("Sort by"), "newest");
+    await vi.waitFor(() => expect(screen.getAllByRole("listitem").map((li) => within(li).getAllByRole("link")[0].textContent)).toEqual(["New (2020)", "Old (1970)"]));
+    await userEvent.selectOptions(screen.getByLabelText("Sort by"), "popular");
+    await vi.waitFor(() => expect(fetchMock.mock.calls.filter(([u]) => String(u).includes("/albums/search"))).toHaveLength(2));
   });
 });
