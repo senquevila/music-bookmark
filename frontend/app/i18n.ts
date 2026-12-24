@@ -100,6 +100,7 @@ const ES: Record<string, string> = {
   "Not liked": "No me gusta",
   "Review: {review}": "Reseña: {review}",
   "Edit {name} entry": "Editar entrada de {name}",
+  "View {name} entry": "Ver entrada de {name}",
   "Remove {name} from the diary": "Quitar {name} del diario",
   // popup
   Awful: "Pésimo",
@@ -116,8 +117,6 @@ const ES: Record<string, string> = {
   "Enter to add": "Enter para añadir",
   "eg. vinyl": "ej. vinilo",
   "Remove tag {tag}": "Quitar etiqueta {tag}",
-  "Logged ✓": "Registrado ✓",
-  "View diary": "Ver diario",
   Save: "Guardar",
   Log: "Registrar",
   Close: "Cerrar",

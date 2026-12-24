@@ -23,7 +23,7 @@ describe("log and diary", () => {
     await userEvent.type(screen.getByLabelText("Tags"), "vinyl, , road trip");
     await userEvent.click(screen.getByLabelText("Like"));
     await userEvent.click(screen.getByRole("button", { name: "Log" }));
-    expect(await screen.findByRole("link", { name: "View diary" })).toHaveAttribute("href", "/diary");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument()); // Log closes the popup
     expect(posted).toMatchObject({ review: "classic", tags: ["vinyl", "road trip"], liked: true, logged_on: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
   });
 
@@ -39,6 +39,20 @@ describe("log and diary", () => {
     expect(screen.getByLabelText("Liked")).toBeInTheDocument();
     expect(screen.getByText("2026", { selector: ".cal" , exact: false })).toBeInTheDocument();
     expect(screen.getByLabelText("4 of 5 stars")).toBeInTheDocument();
+  });
+
+  it("the cover opens the entry read-only", async () => {
+    mockApi({
+      "GET /api/me": me(),
+      "GET /api/diary": { json: [{ id: 1, logged_on: "2026-11-23", review: "classic", tags: [], liked: true, vote: 4, bookmark: wall }] },
+    });
+    renderApp("/diary");
+    await userEvent.click(await screen.findByRole("button", { name: "View The Wall entry" }));
+    expect(screen.getByLabelText("Review")).toHaveValue("classic");
+    expect(screen.getByLabelText("Review")).toBeDisabled();
+    expect(screen.getByLabelText("Like")).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Rate The Wall/ })).not.toBeInTheDocument();
   });
 
   it("edit opens the popup with the entry's values and saves them", async () => {

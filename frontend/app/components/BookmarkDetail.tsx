@@ -1,6 +1,6 @@
-import { type CSSProperties, useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Link, useFetcher } from "react-router";
+import { useFetcher } from "react-router";
 
 import type { Bookmark, DiaryEntry } from "../api";
 import { useT } from "../i18n";
@@ -78,12 +78,13 @@ export function Stars({ value }: { value: number }) {
 
 export const year = (date: string | null) => (date ? ` (${date.slice(0, 4)})` : "");
 
-/** Popup with a bookmark's detail and its log form; given an `entry` it edits that diary entry instead. Escape, the backdrop and × close it. */
-export function BookmarkDetail({ b, entry, onClose }: { b: Bookmark; entry?: DiaryEntry; onClose: () => void }) {
+/** Popup with a bookmark's detail and its log form; given an `entry` it edits that diary entry instead, or just shows it with `readOnly`. Escape, the backdrop and × close it. */
+export function BookmarkDetail({ b, entry, readOnly = false, onClose }: { b: Bookmark; entry?: DiaryEntry; readOnly?: boolean; onClose: () => void }) {
   const t = useT();
   const log = useFetcher<{ logged: boolean } | null>();
   const [hover, setHover] = useState(0); // star under the pointer, for the live preview
   const [vote, setVote] = useState(entry?.vote ?? b.vote); // saved with the log, which also updates the bookmark
+  const close = useRef<HTMLButtonElement>(null);
   const name = b.song_name || b.album_name;
   const query = encodeURIComponent(`${b.artist_name} ${name}`);
 
@@ -92,44 +93,49 @@ export function BookmarkDetail({ b, entry, onClose }: { b: Bookmark; entry?: Dia
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
+  useEffect(() => close.current?.focus(), []); // move focus into the dialog on open
 
   const saved = log.state === "idle" && log.data?.logged;
   useEffect(() => {
-    if (entry && saved) onClose(); // an edit is done once saved; the diary reloads behind it
-  }, [entry, saved, onClose]);
+    if (saved) onClose(); // done once saved; the page reloads behind it
+  }, [saved, onClose]);
 
   return createPortal( // at the page root, so the card or table row it opens from can't restyle it
-  <div className="modal" onClick={(e) => { e.stopPropagation(); onClose(); }}>
-    <div className="modal-body" role="dialog" aria-modal="true" aria-label={name} onClick={(e) => e.stopPropagation()}>
+  // biome-ignore lint/a11y/noStaticElementInteractions: backdrop click is a mouse shortcut; keyboard closes with Escape or ×
+  // biome-ignore lint/a11y/useKeyWithClickEvents: same, Escape is handled on document
+  <div className="modal" onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) onClose(); }}>
+    <div className="modal-body" role="dialog" aria-modal="true" aria-label={name}>
       <Cover url={b.cover_url} album={b.album_name} artist={b.artist_name} />
       <div className="modal-main">
         <h2>{name} <small>{b.release_date?.slice(0, 4)}</small></h2>
         <span className="hint">{b.song_name ? `${b.artist_name} · ${b.album_name}` : b.artist_name}</span>
         <log.Form method="post" action={entry ? "/diary" : "/bookmarks"} id="log" className="log">
           <input type="hidden" name="id" value={entry?.id ?? b.id} />
+          <fieldset disabled={readOnly}>
           <label>
             {t("Listened on")} <input type="date" name="logged_on" defaultValue={entry?.logged_on ?? today()} max={today()} required aria-label={t("Date listened")} />
           </label>
           <textarea name="review" defaultValue={entry?.review ?? ""} maxLength={1000} placeholder={t("Add a review…")} aria-label={t("Review")} />
-          <label>
+          <div className="tags">
             {t("Tags")} <span className="hint">{t("Enter to add")}</span>
             <TagInput name="tags" initial={entry?.tags} />
-          </label>
+          </div>
+          </fieldset>
         </log.Form>
         <div className="modal-row">
           <div className="providers">
             {PROVIDERS.map(([label, url, icon]) => (
-              <a key={label} href={url + query} target="_blank" rel="noopener noreferrer" aria-label={label} title={label}>
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">{icon}</svg>
+              <a key={label} href={url + query} target="_blank" rel="noopener noreferrer" title={label}>
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" role="img" aria-label={label}>{icon}</svg>
               </a>
             ))}
           </div>
-          <div className="rate" onMouseLeave={() => setHover(0)}>
+          <div className="rate">
             <input type="hidden" name="vote" value={vote} form="log" />
               <span className="hint">{t(WORDS[(hover || vote) - 1] ?? "Rate this")}</span>
               <div className="stars">
                 <Stars value={hover || vote} />
-                <div className="star-buttons">
+                {!readOnly && <div className="star-buttons">
                 {[1, 2, 3, 4, 5].map((n) => ( // one invisible button over each star
                   <button
                     key={n}
@@ -138,31 +144,27 @@ export function BookmarkDetail({ b, entry, onClose }: { b: Bookmark; entry?: Dia
                     aria-pressed={n <= vote}
                     aria-label={t("Rate {name} {n} of 5", { name, n })}
                     onMouseEnter={() => setHover(n)}
+                    onMouseLeave={() => setHover(0)}
                     onFocus={() => setHover(n)}
                     onBlur={() => setHover(0)}
                   />
                 ))}
-                </div>
+                </div>}
               </div>
             </div>
           <label className="like">
             <span className="hint">{t("Like")}</span>
-            <input type="checkbox" name="liked" form="log" defaultChecked={entry?.liked} aria-label={t("Like")} />
+            <input type="checkbox" name="liked" form="log" defaultChecked={entry?.liked} disabled={readOnly} aria-label={t("Like")} />
             <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d={HEART} /></svg>
           </label>
         </div>
       </div>
-      <footer className="modal-footer">
-        {saved && !entry && (
-          <span role="status">
-            {t("Logged ✓")} <Link to="/diary">{t("View diary")}</Link>
-          </span>
-        )}
+      {!readOnly && <footer className="modal-footer">
         <button type="submit" form="log" disabled={log.state !== "idle"}>
           {entry ? t("Save") : t("Log")}
         </button>
-      </footer>
-      <button type="button" className="modal-close" autoFocus aria-label={t("Close")} title={t("Close")} onClick={() => onClose()}>
+      </footer>}
+      <button type="button" ref={close} className="modal-close" aria-label={t("Close")} title={t("Close")} onClick={() => onClose()}>
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
       </button>
     </div>

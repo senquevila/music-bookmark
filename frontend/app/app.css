@@ -103,7 +103,8 @@ input[type="search"] { padding-left: 2.2rem; background: var(--card) no-repeat 0
 hr { margin: 0 0 2rem; border: 0; border-top: 1px solid var(--border); }
 
 /* Bookmark detail popup: rating and "search on" links. */
-.modal { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 1rem; background: rgb(0 0 0 / 0.5); }
+/* minmax(0, …) tracks: wide content (iOS sizes date inputs wider than asked) scrolls inside the popup instead of widening it past the screen. */
+.modal { position: fixed; inset: 0; z-index: 10; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 1rem; background: rgb(0 0 0 / 0.5); }
 .modal-body { position: relative; display: grid; grid-template-columns: minmax(8rem, 16rem) 1fr; grid-template-rows: 1fr auto; gap: 1.5rem 2rem; width: max(60%, min(26rem, 100%));
   min-height: 75%; max-height: 100%; overflow: auto; padding: 2rem 2rem 0; background: var(--card); border: 1px solid var(--border); border-radius: 8px; }
 .modal-body > .cover { align-self: start; }
@@ -115,9 +116,9 @@ hr { margin: 0 0 2rem; border: 0; border-top: 1px solid var(--border); }
 .modal-row > * { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; margin: 0; }
 .modal-row .providers { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; max-width: 12rem; }
 .modal-row .providers::before { content: "Listen on"; flex-basis: 100%; color: var(--muted); font-size: 0.9rem; }
-.modal-footer { grid-column: 1 / -1; display: flex; justify-content: flex-end; align-items: center; gap: 1rem; margin: 0 -2rem; padding: 0.75rem 2rem; border-top: 1px solid var(--border); }
+.modal-footer { grid-column: 1 / -1; position: sticky; bottom: 0; background: var(--card); display: flex; justify-content: flex-end; align-items: center; gap: 1rem; margin: 0 -2rem; padding: 0.75rem 2rem; border-top: 1px solid var(--border); }
 .modal-footer button { padding: 0.5rem 1.6rem; border-radius: 6px; background: var(--accent); border-color: var(--accent); color: var(--card); font-weight: 600; }
-@media (max-width: 40rem) { .modal-body { grid-template-columns: 1fr; } .modal-body .cover { max-width: 10rem; margin: auto; } }
+@media (max-width: 40rem) { .modal-body { grid-template-columns: minmax(0, 1fr); } .modal-body .cover { max-width: 10rem; margin: auto; } }
 .modal-close { position: absolute; top: 0.5rem; right: 0.5rem; display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0;
   border-radius: 6px; background: var(--accent); border-color: var(--accent); color: var(--card); }
 .providers { display: flex; gap: 0.5rem; justify-content: center; }
@@ -127,9 +128,9 @@ hr { margin: 0 0 2rem; border: 0; border-top: 1px solid var(--border); }
 /* Log form in the popup, and the diary list. */
 .log { flex: 1; display: flex; flex-direction: column; gap: 0.75rem; }
 .log label { display: flex; align-items: center; gap: 0.5rem; margin: 0; }
-.log label:has(.tag-input) { flex-wrap: wrap; }
+.log .tags { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 .log .tag-input { flex-basis: 100%; }
-.log input[type="date"] { width: auto; }
+.log input[type="date"] { width: auto; min-width: 0; max-width: 100%; }
 .tags { display: flex; flex-wrap: wrap; gap: 0.3rem; list-style: none; margin: 0.25rem 0 0; padding: 0; }
 .chip { display: inline-flex; align-items: center; gap: 0.2rem; padding: 0.1rem 0.45rem; border-radius: 4px; font-size: 0.85rem;
   background: hsl(var(--hue) 70% 88%); color: hsl(var(--hue) 45% 28%); }
@@ -157,6 +158,9 @@ hr { margin: 0 0 2rem; border: 0; border-top: 1px solid var(--border); }
 .diary-item { display: flex; align-items: center; gap: 0.75rem; }
 .diary-item > div { display: flex; flex-direction: column; gap: 0.1rem; }
 .diary .cover { width: 3rem; flex: none; }
+.cover-button { all: unset; cursor: pointer; display: flex; }
+.cover-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.log fieldset { display: contents; }
 .diary svg.liked { fill: #e5484d; }
 .diary svg.unliked { fill: var(--border); }
 .has-review { color: var(--muted); font-size: 1.2rem; cursor: help; }
@@ -191,10 +195,12 @@ hr { margin: 0 0 2rem; border: 0; border-top: 1px solid var(--border); }
   .page { padding: 0.75rem; }
   h1 { font-size: 1.5rem; margin: 0.25rem 0 0.75rem; }
   /* Top bar: nav + avatar only; the logo and username don't fit. */
-  .topbar { grid-template-columns: 1fr auto; padding: 0.4rem 0.5rem; }
+  /* minmax(0, …) + wrapping nav: with large system text the links wrap instead of widening the page,
+     which on Android widens the layout viewport and pushes fixed popups (and their ×) off screen. */
+  .topbar { grid-template-columns: minmax(0, 1fr) auto; padding: 0.4rem 0.5rem; }
   .topbar > img, .profile-name { display: none; }
-  .topbar nav { gap: 0.15rem; }
-  .topbar nav a { padding: 0.35rem 0.7rem; }
+  .topbar nav { gap: 0.15rem; flex-wrap: wrap; }
+  .topbar nav a { padding: 0.35rem 0.7rem; white-space: nowrap; }
   .profile-button { padding: 0.2rem; }
   /* Search form: selects share a row, the text field takes the full width. */
   [role="search"] > div > label { flex: 1 1 8rem; }
@@ -207,12 +213,13 @@ hr { margin: 0 0 2rem; border: 0; border-top: 1px solid var(--border); }
   .modal { padding: 0; }
   .modal-body { width: 100%; height: 100%; min-height: 100%; border-radius: 0; border: 0; padding: 2.5rem 1rem 0; gap: 1rem; }
   .modal-footer { margin: 0 -1rem; padding: 0.75rem 1rem; }
+  .modal-close { position: fixed; z-index: 1; } /* the popup fills the screen, so × stays put while the form scrolls; Log is sticky at the bottom */
   /* Diary: drop the Released and Review columns, tighter cells. */
   .diary th:nth-child(4), .diary td:nth-child(4), .diary th:nth-child(7), .diary td:nth-child(7) { display: none; }
   .diary th, .diary td { padding: 0.4rem 0.25rem; }
   .cal { min-width: 2.6rem; }
   .diary .star-row { font-size: 0.85rem; }
-  .diary .cover { display: none; } /* no room for the thumbnail; the popup shows it */
+  .diary .cover-button { display: none; } /* no room for the thumbnail; the popup shows it */
   .diary .day { font-size: 1.1rem; }
   .diary-item { gap: 0.5rem; }
   .diary-actions { white-space: normal; width: 1.75rem; } /* edit over remove instead of side by side */

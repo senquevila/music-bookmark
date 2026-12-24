@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
@@ -61,7 +61,7 @@ describe("star rating", () => {
     expect(screen.getByRole("button", { name: "Rate The Wall 4 of 5" })).toHaveAttribute("aria-pressed", "false");
     expect(posted).toBeUndefined(); // nothing saved until Log
     await userEvent.click(screen.getByRole("button", { name: "Log" }));
-    await screen.findByRole("link", { name: "View diary" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument()); // Log closes the popup
     expect(posted).toMatchObject({ vote: 3 });
   });
 });

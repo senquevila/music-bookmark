@@ -28,7 +28,7 @@ export async function clientAction({ request }: Route.ClientActionArgs) {
 
 function Row({ e, firstOfMonth }: { e: DiaryEntry; firstOfMonth: boolean }) {
   const t = useT();
-  const [editing, setEditing] = useState(false);
+  const [open, setOpen] = useState<"view" | "edit" | null>(null); // the thumbnail opens the entry read-only, the pencil edits it
   const b = e.bookmark;
   const name = b.song_name || b.album_name;
   const day = date(e.logged_on);
@@ -47,7 +47,9 @@ function Row({ e, firstOfMonth }: { e: DiaryEntry; firstOfMonth: boolean }) {
       </td>
       <td>
         <div className="diary-item">
-          <Cover url={b.cover_url} album={b.album_name} artist={b.artist_name} />
+          <button type="button" className="cover-button" aria-label={t("View {name} entry", { name })} onClick={() => setOpen("view")}>
+            <Cover url={b.cover_url} album={b.album_name} artist={b.artist_name} />
+          </button>
           <div>
             <strong>{name}</strong>
             <span className="hint">{b.song_name ? `${b.artist_name} · ${b.album_name}` : b.artist_name}</span>
@@ -64,9 +66,9 @@ function Row({ e, firstOfMonth }: { e: DiaryEntry; firstOfMonth: boolean }) {
       <td>
         <svg className={e.liked ? "liked" : "unliked"} viewBox="0 0 24 24" width="18" height="18" role="img" aria-label={e.liked ? t("Liked") : t("Not liked")}><path d={HEART} /></svg>
       </td>
-      <td>{e.review && <span className="has-review" title={e.review} aria-label={t("Review: {review}", { review: e.review })}>≡</span>}</td>
+      <td>{e.review && <span className="has-review" role="img" title={e.review} aria-label={t("Review: {review}", { review: e.review })}>≡</span>}</td>
       <td className="diary-actions">
-        <button type="button" aria-label={t("Edit {name} entry", { name })} title={t("Edit")} onClick={() => setEditing(true)}>
+        <button type="button" aria-label={t("Edit {name} entry", { name })} title={t("Edit")} onClick={() => setOpen("edit")}>
           <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M3 17.3V21h3.7L17.8 9.9l-3.7-3.7zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.7 3.7z" /></svg>
         </button>
         <Form method="post">
@@ -75,7 +77,7 @@ function Row({ e, firstOfMonth }: { e: DiaryEntry; firstOfMonth: boolean }) {
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
         </Form>
-        {editing && <BookmarkDetail b={b} entry={e} onClose={() => setEditing(false)} />}
+        {open && <BookmarkDetail b={b} entry={e} readOnly={open === "view"} onClose={() => setOpen(null)} />}
       </td>
     </tr>
   );
