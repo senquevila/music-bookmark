@@ -13,6 +13,8 @@ from app.errors import ApiError, register_error_handlers
 from app.routes import albums, auth, bookmarks, lists
 
 DEFAULT_FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend" / "build" / "client"
+IMMUTABLE = {"Cache-Control": "public, max-age=31536000, immutable"}
+REVALIDATE = {"Cache-Control": "no-cache"}
 
 
 def create_app(
@@ -74,5 +76,8 @@ def _serve_frontend(app: FastAPI, root: Path) -> None:
             raise ApiError(404, "not_found", "Not found.")
         target = (root / path).resolve()
         if target.is_file() and target.is_relative_to(root.resolve()):
-            return FileResponse(target)
-        return FileResponse(root / "index.html")
+            # Vite puts a content hash in every assets/ file name, so a changed file gets a new URL.
+            immutable = path.startswith("assets/")
+            return FileResponse(target, headers=IMMUTABLE if immutable else REVALIDATE)
+        # index.html names the current hashed assets: always revalidate it so a new build shows up.
+        return FileResponse(root / "index.html", headers=REVALIDATE)
