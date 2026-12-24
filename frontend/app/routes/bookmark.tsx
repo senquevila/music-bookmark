@@ -5,6 +5,12 @@ import type { Route } from "./+types/bookmark";
 export async function clientAction({ request }: Route.ClientActionArgs) {
   const form = await request.formData();
   try {
+    const id = form.get("id");
+    if (id) {
+      await api(`/bookmarks/${id}`, { method: "DELETE" });
+      lastSearch.key = undefined;
+      return { id: null };
+    }
     const saved = await api<Bookmark>("/bookmarks", {
       method: "POST",
       json: {

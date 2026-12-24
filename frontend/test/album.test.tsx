@@ -34,15 +34,15 @@ describe("album page", () => {
   it("shows 'Bookmarked' when it already is (AC3.2)", async () => {
     mockApi({ "GET /api/me": me(), "GET /api/albums/11111111-2222-3333-4444-555555555555": info({ bookmark_id: 3 }) });
     renderApp(URL_);
-    expect(await screen.findByRole("img", { name: "Bookmarked" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Bookmark/ })).not.toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Remove bookmark" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Bookmark / })).not.toBeInTheDocument();
   });
 
   it("the Bookmark button works (AC4.1)", async () => {
     mockApi({ "GET /api/me": me(), "GET /api/albums/11111111-2222-3333-4444-555555555555": info(), "POST /api/bookmarks": { status: 201, json: { id: 9 } } });
     renderApp(URL_);
     await userEvent.click(await screen.findByRole("button", { name: /Bookmark/ }));
-    expect(await screen.findByRole("img", { name: "Bookmarked" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Remove bookmark" })).toBeInTheDocument();
   });
 
   it("an album with no tracks says so (AC3.1)", async () => {

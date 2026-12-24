@@ -41,7 +41,7 @@ const ES: Record<string, string> = {
   Compilations: "Recopilatorios",
   "Live, soundtracks & other": "En vivo, bandas sonoras y otros",
   Bookmark: "Marcar",
-  Bookmarked: "Marcado",
+  "Remove bookmark": "Quitar marcador",
   "Bookmark {name} by {artist}": "Marcar {name} de {artist}",
   // album page
   Tracks: "Canciones",

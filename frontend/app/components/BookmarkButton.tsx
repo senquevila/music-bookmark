@@ -12,16 +12,22 @@ const icon = (filled: boolean) => (
   </svg>
 );
 
-/** Posts the album snapshot to the /bookmark resource route (AC4.1). */
+/** Posts the album snapshot to the /bookmark resource route (AC4.1); clicking again removes it. */
 export function BookmarkButton({ album, bookmarkId = null }: Props) {
   const t = useT();
-  const fetcher = useFetcher<{ id?: number; error?: string }>();
-  const saved = bookmarkId !== null || fetcher.data?.id !== undefined;
-  if (saved)
+  const fetcher = useFetcher<{ id?: number | null; error?: string }>();
+  // The last successful toggle wins over the prop, which is stale until the page reloads.
+  const id = fetcher.data && "id" in fetcher.data ? (fetcher.data.id ?? null) : bookmarkId;
+  if (id !== null)
     return (
-      <span className="badge icon-btn" role="img" aria-label={t("Bookmarked")} title={t("Bookmarked")}>
-        {icon(true)}
-      </span>
+      <fetcher.Form method="post" action="/bookmark">
+        <input type="hidden" name="id" value={id} />
+        <button type="submit" aria-label={t("Remove bookmark")} title={t("Remove bookmark")}
+          disabled={fetcher.state !== "idle"} className="icon-btn">
+          {icon(true)}
+        </button>
+        {fetcher.data?.error && <p role="alert">{fetcher.data.error}</p>}
+      </fetcher.Form>
     );
   return (
     <fetcher.Form method="post" action="/bookmark">

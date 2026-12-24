@@ -47,13 +47,25 @@ describe("search page", () => {
     });
     renderApp("/?q=wall");
     await userEvent.click(await screen.findByRole("button", { name: /Bookmark/ }));
-    expect(await screen.findByRole("img", { name: "Bookmarked" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Remove bookmark" })).toBeInTheDocument();
     const post = fetchMock.mock.calls.find(([, init]) => init?.method === "POST");
     expect(JSON.parse(String(post?.[1]?.body))).toEqual({
       album_name: "The Wall", artist_name: "Pink Floyd", cover_url: "https://i/w.png", mbid: "11111111-2222-3333-4444-555555555555",
       release_date: null, song_name: null,
     });
     expect(fetchMock.mock.calls.filter(([url]) => String(url).includes("/albums/search"))).toHaveLength(1);
+  });
+
+  it("clicking a saved bookmark removes it", async () => {
+    const fetchMock = mockApi({
+      "GET /api/me": me(),
+      "GET /api/albums/search": { json: [{ ...wall, bookmark_id: 7 }] },
+      "DELETE /api/bookmarks/7": { status: 204 },
+    });
+    renderApp("/?q=wall");
+    await userEvent.click(await screen.findByRole("button", { name: "Remove bookmark" }));
+    expect(await screen.findByRole("button", { name: /^Bookmark The Wall/ })).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("/bookmarks/7"), expect.objectContaining({ method: "DELETE" }));
   });
 
   it("changing Search by or Sort by re-runs a filled search, not an empty one", async () => {
