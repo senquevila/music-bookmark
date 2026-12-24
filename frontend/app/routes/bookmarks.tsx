@@ -25,12 +25,18 @@ function Card({ b }: { b: Bookmark }) {
       <time dateTime={b.created_at}>{new Date(b.created_at).toLocaleDateString()}</time>
       <Form method="post">
         <input type="hidden" name="id" value={b.id} />
-        <button type="submit" name="pin" value={b.pinned ? "" : "1"} aria-pressed={b.pinned}
-          aria-label={t(b.pinned ? "Unpin {name}" : "Pin {name}", { name })}>
-          {t(b.pinned ? "Unpin" : "Pin")}
+        <button type="submit" name="pin" value={b.pinned ? "" : "1"} aria-pressed={b.pinned} className="icon-btn"
+          aria-label={t(b.pinned ? "Unpin {name}" : "Pin {name}", { name })} title={t(b.pinned ? "Unpin" : "Pin")}>
+          <svg viewBox="0 0 24 24" fill={b.pinned ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2"
+            strokeLinejoin="round" aria-hidden="true">
+            <path d="M9 3h6l-1 6 4 4H6l4-4zM12 13v8" />
+          </svg>
         </button>
-        <button type="submit" aria-label={t("Remove {name}", { name })}>
-          {t("Remove")}
+        <button type="submit" className="icon-btn" aria-label={t("Remove {name}", { name })} title={t("Remove")}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"
+            strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+          </svg>
         </button>
       </Form>
       {open && <BookmarkDetail b={b} onClose={() => setOpen(false)} />}
