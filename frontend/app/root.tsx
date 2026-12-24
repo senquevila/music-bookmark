@@ -4,6 +4,11 @@ import { ScrollTop } from "./components/ScrollTop";
 import { useT } from "./i18n";
 import "./app.css";
 
+// Caches album covers in the browser (public/sw.js). Not during the build, which runs in Node.
+if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/sw.js").catch(() => {}); // http on a LAN address: no SW, covers still load
+}
+
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
