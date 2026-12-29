@@ -4,7 +4,7 @@ import { defineConfig } from "vite";
 // ponytail: one-line shim instead of @types/node; add that dep if the config needs more Node APIs.
 declare const process: { env: Record<string, string | undefined> };
 
-// Must match the port the backend runs on (README: `uv run fastapi dev --port 8005`; dev.sh sets BACKEND_PORT).
+// Must match the port the backend runs on (README: `uv run fastapi dev --port 8005`; `make dev` sets BACKEND_PORT).
 const BACKEND_URL = `http://localhost:${process.env.BACKEND_PORT ?? "8005"}`;
 
 export default defineConfig({
