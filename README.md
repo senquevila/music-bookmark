@@ -39,7 +39,7 @@ Cover Art Archive as the fallback when Deezer finds nothing or is down.
 You need [uv](https://docs.astral.sh/uv/), Node 20+ and [pnpm](https://pnpm.io/installation).
 
 ```sh
-make install                                # uv sync (backend) + pnpm install (frontend)
+make install                                # git fetch (if a remote exists) + uv sync (backend) + pnpm install (frontend)
 make clean install                          # optional: wipe old deps first and reinstall
 cp backend/.env.example backend/.env        # optional, but see the note below
 ```

@@ -1,7 +1,7 @@
 # Usage: make install; make run [BACKEND_PORT=8005]   (frontend is always http://localhost:5173). Ctrl+C stops both.
 export BACKEND_PORT ?= 8005
 
-.PHONY: run run-backend run-frontend install install-backend install-frontend clean clean-backend clean-frontend serve tailscale
+.PHONY: fetch run run-backend run-frontend install install-backend install-frontend clean clean-backend clean-frontend serve tailscale
 
 # ponytail: make -j2 doesn't stop the survivor if one side crashes; Ctrl+C it.
 run:
@@ -13,7 +13,11 @@ run-backend:
 run-frontend:
 	cd frontend && pnpm dev --strictPort
 
-install: install-backend install-frontend
+# ponytail: `|| true` also swallows fetch errors (offline etc.) so install never blocks on the network.
+fetch:
+	git remote | grep -q . && git fetch --all --prune || true
+
+install: fetch install-backend install-frontend
 
 install-backend:
 	cd backend && uv sync
