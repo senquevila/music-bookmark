@@ -60,7 +60,7 @@ cd frontend && pnpm dev                          # http://localhost:5173  ← op
 Or both in one terminal with `make run [BACKEND_PORT=8005]` (Ctrl+C stops both). The frontend stays on
 http://localhost:5173 and proxies `/api` to whichever backend port you pick.
 
-To open the dev setup from another device on your tailnet: `tailscale serve --bg 5173`, then use the
+To open the dev setup from another device on your tailnet: `make tailscale BACKEND_PORT=5173`, then use the
 `https://<machine>.<tailnet>.ts.net` URL it prints. For the daily-use setup, serve the backend port instead.
 
 **Daily use** (one process, one port):
@@ -81,7 +81,7 @@ Installing needs HTTPS, and [Tailscale](https://tailscale.com) provides it with 
 
 1. Run the daily-use server above on the Mac.
 2. Install Tailscale on the Mac and the phone, signed in to the same account.
-3. On the Mac: `tailscale serve --bg 8005`. It prints `https://<mac>.<tailnet>.ts.net`.
+3. On the Mac: `make tailscale [BACKEND_PORT=8005]`. It prints `https://<mac>.<tailnet>.ts.net`.
 4. On the phone, open that URL in Chrome, log in, then menu → **Install app**.
 
 The phone can reach the app only while the Mac is on and the server is running.

@@ -1,7 +1,7 @@
 # Usage: make install; make run [BACKEND_PORT=8005]   (frontend is always http://localhost:5173). Ctrl+C stops both.
 export BACKEND_PORT ?= 8005
 
-.PHONY: run run-backend run-frontend install install-backend install-frontend clean clean-backend clean-frontend serve
+.PHONY: run run-backend run-frontend install install-backend install-frontend clean clean-backend clean-frontend serve tailscale
 
 # ponytail: make -j2 doesn't stop the survivor if one side crashes; Ctrl+C it.
 run:
@@ -35,3 +35,7 @@ clean-frontend:
 serve:
 	cd frontend && pnpm build
 	cd backend && uv run fastapi run --port $(BACKEND_PORT)
+
+# Exposes the port on your tailnet over HTTPS and prints the https://<machine>.<tailnet>.ts.net link.
+tailscale:
+	tailscale serve --bg $(BACKEND_PORT)
