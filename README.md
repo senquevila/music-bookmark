@@ -57,7 +57,7 @@ cd backend  && uv run fastapi dev --port 8005   # http://localhost:8005
 cd frontend && pnpm dev                          # http://localhost:5173  ← open this one
 ```
 
-Or both in one terminal with `make dev [BACKEND_PORT=8005]` (Ctrl+C stops both). The frontend stays on
+Or both in one terminal with `make run [BACKEND_PORT=8005]` (Ctrl+C stops both). The frontend stays on
 http://localhost:5173 and proxies `/api` to whichever backend port you pick.
 
 To open the dev setup from another device on your tailnet: `tailscale serve --bg 5173`, then use the
@@ -66,10 +66,10 @@ To open the dev setup from another device on your tailnet: `tailscale serve --bg
 **Daily use** (one process, one port):
 
 ```sh
-make run [BACKEND_PORT=8005]                # builds the frontend, then serves it on http://localhost:8005
+make serve [BACKEND_PORT=8005]              # builds the frontend, then serves it on http://localhost:8005
 ```
 
-Then sign up and search. Use another backend port if you like; in development, start the frontend with the same `BACKEND_PORT` (`make dev BACKEND_PORT=<port>` does this for you).
+Then sign up and search. Use another backend port if you like; in development, start the frontend with the same `BACKEND_PORT` (`make run BACKEND_PORT=<port>` does this for you).
 
 Deezer answers quickly. When the app falls back to MusicBrainz it allows about one request per second, so the app
 queues its requests: search takes a second or two, and opening an album takes a few seconds (two requests).
