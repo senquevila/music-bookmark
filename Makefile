@@ -1,27 +1,37 @@
-# Usage: make install; make dev [BACKEND_PORT=8005]   (frontend is always http://localhost:5173). Ctrl+C stops both.
+# Usage: make install; make run [BACKEND_PORT=8005]   (frontend is always http://localhost:5173). Ctrl+C stops both.
 export BACKEND_PORT ?= 8005
 
-.PHONY: dev backend frontend install clean run
+.PHONY: run run-backend run-frontend install install-backend install-frontend clean clean-backend clean-frontend serve
 
 # ponytail: make -j2 doesn't stop the survivor if one side crashes; Ctrl+C it.
-dev:
-	$(MAKE) -j2 backend frontend
+run:
+	$(MAKE) -j2 run-backend run-frontend
 
-backend:
+run-backend:
 	cd backend && uv run fastapi dev --port $(BACKEND_PORT)
 
-frontend:
+run-frontend:
 	cd frontend && pnpm dev --strictPort
 
-install:
+install: install-backend install-frontend
+
+install-backend:
 	cd backend && uv sync
+
+install-frontend:
 	cd frontend && pnpm install
 
-# Removes installed deps only; keeps .env and the database. Run `make install` after.
-clean:
-	rm -rf backend/.venv frontend/node_modules
+# Removes installed deps and build output only; keeps .env and the database. Run `make install` after.
+clean: clean-backend clean-frontend
+
+clean-backend:
+	rm -rf backend/.venv
+	find backend -name __pycache__ -type d -prune -exec rm -rf {} +
+
+clean-frontend:
+	rm -rf frontend/node_modules frontend/dist
 
 # Daily use: one process, one port (backend serves the built frontend).
-run:
+serve:
 	cd frontend && pnpm build
 	cd backend && uv run fastapi run --port $(BACKEND_PORT)
